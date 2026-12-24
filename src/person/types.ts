@@ -1,5 +1,6 @@
 // The cluster-notebook shapes the person form reads, as far as it reads them. nucleus-assistant's own types are wider
 // and stay assignable here; it adds its other fields through PersonDetailsExtra.
+import type { AgeCategory } from '../types';
 import type { AddressParts } from './addressGroups';
 import type { DevotionalHost, PersonContact, PersonFieldSync, PersonItem, Sex } from './personEdit';
 
@@ -16,7 +17,11 @@ export interface PersonValues {
 
 // The fields the person editor reads.
 export interface PersonDetailsCore extends PersonValues {
-  individual: PersonName & { place?: { name: string; type: string; cluster?: string | null } | null };
+  individual: PersonName & {
+    inSrp: boolean; place?: { name: string; type: string; cluster?: string | null } | null;
+    placeSync: { code: string | null; birthdatePerson?: { id: string } | null } | null;
+    ageCategory?: AgeCategory | null; household?: { members: PersonName[] } | null;
+  };
   estimatedAge: number | null;
   canEdit: boolean; srp: PersonValues | null; fieldSync: PersonFieldSync[];
   addressParts?: AddressParts | null; location?: AddressLocation | null;
@@ -35,3 +40,10 @@ export interface PersonDetailsCore extends PersonValues {
 export interface PersonDetailsExtra {}
 
 export type PersonDetails = PersonDetailsCore & PersonDetailsExtra;
+
+// One person's details as a read answers: 'none' (a 404: not permitted, or not one of this nucleus's people) shows
+// nothing; 'error' says why in `error`.
+export type PersonDetailsAnswer = { personId: string; status: 'loading' | 'none' | 'error' | 'ok'; details?: PersonDetails; error?: string };
+
+// A person found by Home's search, as "Already here?" lists them: where is their nucleus, or "no nucleus".
+export type Match = { id: string; name: string; where: string; inSrp: boolean; nucleus?: string | null };

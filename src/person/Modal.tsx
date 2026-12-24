@@ -1,3 +1,6 @@
+'use client';
+
+
 import { useEffect, useRef, type CSSProperties, type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import type { VisibleArea } from './useVisibleArea';

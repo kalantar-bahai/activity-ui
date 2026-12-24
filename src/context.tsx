@@ -2,6 +2,9 @@
 
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import type { ActivityTypeCode, FoundPerson, OwnerShown, StudyItem } from './types';
+import type { EntryChoice } from './person/itemEntries';
+import type { PersonDetailsPatch } from './person/personEdit';
+import type { PersonDetails, PersonDetailsAnswer, Match } from './person/types';
 
 // Every server call the screens make. Each app implements it against its own server routes; the package never
 // fetches by itself. A refused or failed call rejects with an Error whose message the screen shows.
@@ -10,6 +13,33 @@ export interface ActivityClient {
   studyItems(owner: OwnerShown, code: ActivityTypeCode): Promise<StudyItem[]>;
   // Everyone placed in the page's cluster whose name matches. more: there are more than were sent; keep typing.
   searchPeople(owner: OwnerShown, query: string): Promise<{ people: FoundPerson[]; more: boolean }>;
+
+  // The person editor's calls (activity-ui #4), the same arguments, results and errors as nucleus-assistant's.
+  // One person's details; nucleus null: Home's search, where the server decides who may read them. Never rejects: a
+  // failure is the answer's status 'error'.
+  personDetails(nucleus: string | null, personId: string): Promise<PersonDetailsAnswer>;
+  // One call saves the changed fields, and moves them to moveTo (a nucleus) when given. Rejects with a SaveError:
+  // 'offline' when nothing was sent, 'unconfirmed' when no answer came back, 'refused' with the server's words.
+  saveDetails(nucleus: string | null, personId: string, patch: PersonDetailsPatch, moveTo: string | null): Promise<PersonDetails>;
+  // The form for someone not made yet in a cluster.
+  newPersonTemplate(cluster: string): Promise<PersonDetails>;
+  // Makes the person, all or nothing. place: the Neighborhood drop-down's value, a nucleus or a locality. Rejects with a
+  // SaveError, as saveDetails does.
+  createPerson(cluster: string, patch: PersonDetailsPatch, place: string | null): Promise<PersonDetails>;
+  // The Neighborhoods someone can be moved to in their cluster, without `current`.
+  moveChoices(cluster: string, current: string | null): Promise<string[]>;
+  // The nucleus an address typed for this person (or, for someone not made yet, in this cluster) belongs to; null when
+  // it can't tell or the question fails.
+  addressNucleus(who: { individualId: string } | { cluster: string }, address: string): Promise<string | null>;
+  // The cluster's localities, offered under the neighborhoods.
+  localities(cluster: string): Promise<{ id: string; name: string }[]>;
+  // Quick fill for an item of entries by year; null when it can't be had (the entry is then typed in).
+  entryYears(definitionId: string): Promise<number[] | null>;
+  entryChoices(definitionId: string, year: number): Promise<EntryChoice[] | null>;
+  // Home's search for people a name may already be ("Already here?"). Rejects when it fails.
+  findPeople(query: string): Promise<Match[]>;
+  // Sets one person on or off a role's list at a nucleus.
+  writeRole(nucleus: string, role: string, personId: string, on: boolean): Promise<void>;
 }
 
 // One full-page screen of the app: its header (← Back, the title, the `meta` line under it, such as "Step 2 of 4") and

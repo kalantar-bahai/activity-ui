@@ -1,3 +1,6 @@
+'use client';
+
+
 import { useState } from 'react';
 import type { ItemEntry, PersonItem } from './personEdit';
 import { foldText, matchingOption, newOptionProblem, suggestOptions } from './tagOptions';

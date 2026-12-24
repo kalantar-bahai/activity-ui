@@ -41,3 +41,8 @@ export * from './person/ItemField';
 export * from './person/TagPicker';
 export * from './person/KeepRoles';
 export * from './person/NeighborhoodField';
+export * from './person/howKnown';
+export type { Match, PersonDetailsAnswer } from './person/types';
+export { PersonDetailsEditor } from './person/PersonDetailsEditor';
+export { AddPerson, MatchList, matchQuery } from './person/AddPersonModal';
+export { EntriesField } from './person/EntriesField';
