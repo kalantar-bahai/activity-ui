@@ -14,7 +14,7 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
-import { holdSave, keepStart, srpMissing, tutorPlaces, type SrpNeed } from './addPerson';
+import { holdSave, keepStart, localityValue, srpMissing, tutorPlaces, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
 import { btn } from './shared';
@@ -334,7 +334,8 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     setBadPhone(null);
     setJustSaved(false);
     try {
-      const moveTo = moving ? (tutor ? where : hood.moveTo) : null;
+      // A tutor's place is a Location.id, sent as a locality (the form's place value for one, placeOf) so every client sends it as such.
+      const moveTo = moving ? (tutor ? localityValue(where) : hood.moveTo) : null;
       if (create) {
         // One Save makes them, all or nothing; then the caller shows them.
         const made = await client.createPerson(create.cluster, patch, moveTo);
