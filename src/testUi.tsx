@@ -8,7 +8,7 @@ export const testUi = (over: Partial<ActivityUi> = {}): ActivityUi => ({
     personDetails: () => new Promise(() => {}), saveDetails: () => new Promise(() => {}), newPersonTemplate: () => new Promise(() => {}),
     createPerson: () => new Promise(() => {}), moveChoices: () => new Promise(() => {}), addressNucleus: () => new Promise(() => {}),
     localities: () => new Promise(() => {}), entryYears: () => new Promise(() => {}), entryChoices: () => new Promise(() => {}),
-    findPeople: () => new Promise(() => {}), writeRole: () => new Promise(() => {}),
+    findPeople: () => new Promise(() => {}), circleCreatePlaces: () => new Promise(() => {}), writeRole: () => new Promise(() => {}),
   },
   Screen: testScreen,
   PersonName: ({ name, inSrp, archived, possibleMatch }) => (

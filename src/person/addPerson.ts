@@ -1,4 +1,5 @@
 import type { PersonForm } from './personEdit';
+import type { StudyPlace } from './types';
 
 // Q195 (owner: yes, 2026-12-12): "Add “name”…" opens Add person with what was typed: the first word in First name, the
 // rest in Family name; both can be changed.
@@ -41,6 +42,12 @@ export function addScope(cluster: string | null, clusterAllows: boolean, nucleus
   const only = nuclei.filter(n => n.cluster === cluster && n.nucleusType === 'Neighborhood' && n.individual)
     .map(n => n.name).sort((a, b) => a.localeCompare(b));
   return only.length > 0 ? { cluster, only } : null;
+}
+
+// Where a tutor may add someone in this cluster (the "Where" choices): places in the cluster that can be sent as a
+// place (a nucleus at its cluster has no locationId and is left out), by name.
+export function tutorPlaces(all: StudyPlace[], cluster: string): StudyPlace[] {
+  return all.filter(p => p.clusterName === cluster && p.locationId !== null).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // The starting neighborhood (the page's nucleus) stays chosen from the start. It is dropped only when the loaded

@@ -46,3 +46,5 @@ export type { Match, PersonDetailsAnswer } from './person/types';
 export { PersonDetailsEditor } from './person/PersonDetailsEditor';
 export { AddPerson, MatchList, matchQuery } from './person/AddPersonModal';
 export { EntriesField } from './person/EntriesField';
+export * from './person/matches';
+export type { StudyPlace } from './person/types';

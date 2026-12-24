@@ -4,7 +4,7 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
 import type { ActivityTypeCode, FoundPerson, OwnerShown, StudyItem } from './types';
 import type { EntryChoice } from './person/itemEntries';
 import type { PersonDetailsPatch } from './person/personEdit';
-import type { PersonDetails, PersonDetailsAnswer, Match } from './person/types';
+import type { PersonDetails, PersonDetailsAnswer, Match, StudyPlace } from './person/types';
 
 // Every server call the screens make. Each app implements it against its own server routes; the package never
 // fetches by itself. A refused or failed call rejects with an Error whose message the screen shows.
@@ -38,6 +38,8 @@ export interface ActivityClient {
   entryChoices(definitionId: string, year: number): Promise<EntryChoice[] | null>;
   // Home's search for people a name may already be ("Already here?"). Rejects when it fails.
   findPeople(query: string): Promise<Match[]>;
+  // Where a tutor may add someone, across every cluster they tutor in (the form offers those in its own cluster).
+  circleCreatePlaces(): Promise<StudyPlace[]>;
   // Sets one person on or off a role's list at a nucleus.
   writeRole(nucleus: string, role: string, personId: string, on: boolean): Promise<void>;
 }

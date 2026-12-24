@@ -41,6 +41,11 @@ export interface PersonDetailsExtra {}
 
 export type PersonDetails = PersonDetailsCore & PersonDetailsExtra;
 
+// A place a tutor may add someone at (cluster-notebook's circleCreatePlaces, confirmed 2026-12-24): a nucleus or a
+// locality. locationId is what a create sends as the place; null for a nucleus at its cluster, which can't be sent.
+// clusterName: the cluster it is in (null when cluster-notebook doesn't say).
+export type StudyPlace = { id: string; name: string; kind: 'NUCLEUS' | 'LOCALITY' | 'OTHER'; locationId: string | null; clusterName: string | null };
+
 // One person's details as a read answers: 'none' (a 404: not permitted, or not one of this nucleus's people) shows
 // nothing; 'error' says why in `error`.
 export type PersonDetailsAnswer = { personId: string; status: 'loading' | 'none' | 'error' | 'ok'; details?: PersonDetails; error?: string };

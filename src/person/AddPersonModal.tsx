@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActivityUi } from '../context';
 import { createSearchSchedule } from '../searchSchedule';
-import type { FoundPerson } from '../types';
+import type { FoundPerson, OwnerShown } from '../types';
+import { findMatches } from './matches';
 import type { Match, PersonDetails } from './types';
 import Modal from './Modal';
 import { btn } from './shared';
@@ -41,35 +42,41 @@ export function MatchList({ people, onPick }: { people: Match[]; onPick: (m: Mat
 }
 
 // People the name may already be: Home's search (findPeople), a moment after typing stops; only the latest answers.
-function Matches({ name, onPick }: { name: { firstName: string; familyName: string }; onPick: (m: Match) => void }) {
+function Matches({ name, tutor, at, onPick }: { name: { firstName: string; familyName: string }; tutor: boolean; at: OwnerShown | null; onPick: (m: Match) => void }) {
   const { client } = useActivityUi();
   const query = matchQuery(name);
   const [found, setFound] = useState<{ query: string; people: Match[] }>({ query: '', people: [] });
   const [schedule] = useState(() => createSearchSchedule(300));
   useEffect(() => schedule(query, (q, isLatest) => {
     if (!q) return;
-    void client.findPeople(q).then(people => {
+    void findMatches(client, tutor, at, q).then(people => {
       if (isLatest()) setFound({ query: q, people });
     }, () => {});
-  }), [query, schedule, client]);
+  }), [query, schedule, client, tutor, at]);
   return <MatchList people={found.query === query ? found.people : []} onPick={onPick} />;
 }
 
 // require 'srp': a class, group or study circle, where SRP needs more (Q195).
 // only (Q201): the neighborhoods they may add into when that's all they may do; null for anywhere in the cluster.
-export function AddPerson({ clusters, only = null, startName = '', startNucleus = null, require, atLocalities, placeOptional, onMade, onExisting, onClose }: {
+export function AddPerson({ clusters, only = null, startName = '', startNucleus = null, require, atLocalities, placeOptional, at = null, onMade, onExisting, onClose }: {
   clusters: string[]; only?: string[] | null; startName?: string; startNucleus?: string | null; require?: 'srp';
   atLocalities?: { id: string; name: string }[]; placeOptional?: boolean;
+  // The page the form was opened from. A tutor's "Already here?" searches there; without it a tutor sees none.
+  at?: OwnerShown | null;
   onMade: (d: PersonDetails) => void; onExisting: (m: Match) => void; onClose: () => void;
 }) {
   const { client, AfterCreate } = useActivityUi();
   const [cluster, setCluster] = useState(clusters[0] ?? '');
+  const [form, setForm] = useState<{ cluster: string; details: PersonDetails | null; error: string }>({ cluster: '', details: null, error: '' });
+  // The form is a tutor's (cluster-notebook #628): they add where they tutor, search where they are, and add no note.
+  const tutor = form.details?.addsAsTutor === true;
   // After Save, "How do you know Ben?" (HowKnown, the owner's choice, Q197), unless they may have no notes. Then it goes
   // on exactly as without it, once.
   const [asking, setAsking] = useState<{ person: PersonDetails; finish: () => void } | null>(null);
   const keepOpen = useRef(false);
   const made = (d: PersonDetails) => {
-    if (!AfterCreate || !askHowKnown(d.canAddNote)) { onMade(d); return; }
+    // A tutor adds no note, so is never asked how they know them.
+    if (tutor || !AfterCreate || !askHowKnown(d.canAddNote)) { onMade(d); return; }
     keepOpen.current = true;
     setAsking({ person: d, finish: once(() => { onClose(); onMade(d); }) });
   };
@@ -79,7 +86,6 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
   const entered = useRef({ any: false, beyondName: false });
   const onEntered = useCallback((e: { any: boolean; beyondName: boolean }) => { entered.current = e; }, []);
   const discardOk = (what: 'any' | 'beyondName') => !entered.current[what] || window.confirm('Discard your changes?');
-  const [form, setForm] = useState<{ cluster: string; details: PersonDetails | null; error: string }>({ cluster: '', details: null, error: '' });
   useEffect(() => {
     if (!cluster) return;
     let live = true;
@@ -119,7 +125,7 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
       create={{
         cluster, only, start: startName.trim() ? splitStartName(startName) : undefined, startNucleus, require, top: top || undefined, atLocalities, placeOptional,
         // recheck: asked again after a create whose answer was lost. Opening someone drops what was typed beyond the name: ask.
-        belowName: (name, recheck) => <Matches key={recheck} name={name} onPick={m => { if (!discardOk('beyondName')) return; onClose(); onExisting(m); }} />,
+        belowName: (name, recheck) => <Matches key={recheck} name={name} tutor={tutor} at={at} onPick={m => { if (!discardOk('beyondName')) return; onClose(); onExisting(m); }} />,
         onMade: made, onEntered,
       }} />
   );

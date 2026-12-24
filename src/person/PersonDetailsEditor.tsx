@@ -4,7 +4,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { localToday as localTodayOn } from '../dates';
 import { useActivityUi } from '../context';
-import type { PersonDetails } from './types';
+import type { PersonDetails, StudyPlace } from './types';
 import { EntriesField } from './EntriesField';
 import Modal from './Modal';
 import { Links, Shown, telHref } from './Shown';
@@ -14,7 +14,7 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
-import { holdSave, keepStart, srpMissing, type SrpNeed } from './addPerson';
+import { holdSave, keepStart, srpMissing, tutorPlaces, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
 import { btn } from './shared';
@@ -131,7 +131,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
   const localities = create?.atLocalities ?? fetchedLocalities;
   // On a place page no neighborhood is offered: only its localities.
   const only = create?.only ?? (create?.atLocalities ? NO_NEIGHBORHOODS : null);
-  const srpCluster = needSrp && !only ? create?.cluster ?? null : null;
+  // A tutor adding someone (cluster-notebook #628) picks where they tutor, and gets none of the neighborhood help below.
+  const tutor = Boolean(create) && details.addsAsTutor === true;
+  const srpCluster = needSrp && !only && !tutor ? create?.cluster ?? null : null;
   useEffect(() => {
     if (!srpCluster) return;
     let live = true;
@@ -187,7 +189,18 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
   const hoodChoices = only ?? fetchedChoices;
   // A starting nucleus that isn't a neighborhood they can be placed in (Add person from a page that isn't one) is no pick.
   const hood = neighborhoodChoice(keepStart(chosen, create?.startNucleus ?? null, hoodChoices), current);
-  const moving = canMove && hood.moveTo !== null;
+  // A tutor's "Where": the places in this cluster they may add at, null while loading or if they couldn't be read.
+  const [places, setPlaces] = useState<StudyPlace[] | null | 'failed'>(null);
+  const [where, setWhere] = useState('');
+  useEffect(() => {
+    if (!tutor || !cluster) return;
+    let live = true;
+    client.circleCreatePlaces().then(all => { if (live) setPlaces(tutorPlaces(all, cluster)); }, () => { if (live) setPlaces('failed'); });
+    return () => { live = false; };
+  }, [tutor, cluster, client]);
+  // What the neighborhood checks look at: the tutor's place, else the Neighborhood drop-down's.
+  const placeValue = tutor ? where : hood.value;
+  const moving = tutor ? where !== '' : canMove && hood.moveTo !== null;
   // A move saved from here: the screen hears of it once the editor closes (the People card closes the panel and
   // re-reads the people and the name lists, as after Move).
   const movedHere = useRef(false);
@@ -196,7 +209,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
   // The roles they hold where they leave that the user may end (PersonDetails.rolesAt, cluster-notebook #435).
   const oldRoles = rolesHeldAt(saved, current).changeable;
   const [keepRoles, setKeepRoles] = useState(true);
-  const editingHood = canMove && !viewing;
+  const editingHood = canMove && !viewing && !tutor;
   // Add person with a starting neighborhood: Save waits for the choices (or their failure), so a quick Save can't lose
   // it; only while they're being read (holdSave), so someone who can't be placed is never held.
   const waitingChoices = holdSave(editingHood, create?.startNucleus ?? null, hoodChoices);
@@ -284,23 +297,23 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     if (create && !goAheadWithCreate(createUnconfirmed.current)) return;
     const found = validateForm(form, baseline, { inSrp, today: localToday() });
     if (needSrp) {
-      const miss = srpMissing(form, hood.value);
+      const miss = srpMissing(form, placeValue);
       if (miss.sex) found.sex ??= miss.sex;
       if (miss.age) found[AGE_FIELD[form.ageMode]] ??= miss.age;
       setHoodError(miss.neighborhood ?? '');
       if (miss.neighborhood && Object.keys(found).length === 0) return;
     } else if (needs?.length) {
       // Add to SRP: only what SRP said is missing.
-      const miss = srpMissing(form, hood.value);
+      const miss = srpMissing(form, placeValue);
       if (needs.includes('sex') && miss.sex) found.sex ??= miss.sex;
       if (needs.includes('age') && miss.age) found[AGE_FIELD[form.ageMode]] ??= miss.age;
       if (needs.includes('address') && !form.address.trim()) found.address ??= 'Enter an address';
       const hoodMiss = needs.includes('neighborhood') ? miss.neighborhood ?? '' : '';
       setHoodError(hoodMiss);
       if (hoodMiss && Object.keys(found).length === 0) return;
-    } else if (only && !create?.placeOptional) {
+    } else if (tutor || (only && !create?.placeOptional)) {
       // A place is required (Q201): one of their neighborhoods.
-      const miss = srpMissing(form, hood.value).neighborhood ?? '';
+      const miss = srpMissing(form, placeValue).neighborhood ?? '';
       setHoodError(miss);
       if (miss && Object.keys(found).length === 0) return;
     }
@@ -321,7 +334,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     setBadPhone(null);
     setJustSaved(false);
     try {
-      const moveTo = moving ? hood.moveTo : null;
+      const moveTo = moving ? (tutor ? where : hood.moveTo) : null;
       if (create) {
         // One Save makes them, all or nothing; then the caller shows them.
         const made = await client.createPerson(create.cluster, patch, moveTo);
@@ -490,7 +503,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
           )}
           <input id={inputId('address')} {...describe('address', errorFor('address'))} value={form.address} disabled={saving} autoComplete="off" style={INPUT}
             onChange={ev => set('address', ev.target.value)} onFocus={() => setAddressFocus(true)} onBlur={() => setAddressFocus(false)} />
-          {addressFocus && addressBook && (
+          {addressFocus && addressBook && !tutor && (
             <div role="group" aria-label="Suggestions" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {suggestAddresses(addressBook, form.address).map(a => (
                 // mousedown: keep the input focused, so the tap lands before the list goes away.
@@ -503,7 +516,17 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
           {RecordLocation && <RecordLocation nucleus={nucleus} details={saved} canLocate={canLocate} disabled={saving} onRecorded={next => { setSaved(next); onSaved(next); }} />}
         </div>
         )}
-        {!viewing && !canMove && <Shown label="Neighborhood">{current}</Shown>}
+        {!viewing && !canMove && !tutor && <Shown label="Neighborhood">{current}</Shown>}
+        {tutor && !viewing && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label htmlFor="person-where" style={LABEL}>Where *</label>
+            <select id="person-where" value={where} disabled={saving} onChange={ev => { setWhere(ev.target.value); setHoodError(''); setJustSaved(false); }} style={INPUT}>
+              <option value="">Choose…</option>
+              {Array.isArray(places) && places.map(p => <option key={p.id} value={p.locationId ?? ''}>{p.name}</option>)}
+            </select>
+            {hoodError && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{hoodError}</div>}
+          </div>
+        )}
         {editingHood && (
           <NeighborhoodField name={individualDisplayName(saved.individual)} value={hood.value} current={current} here={nucleus} choices={Array.isArray(hoodChoices) ? hoodChoices : []} suggestion={shownSuggestion(suggestion, form.address)}
             alsoMoves={(saved.individual.household?.members ?? []).filter(m => m.id !== saved.individual.id).map(m => m.firstName ?? individualDisplayName(m))}

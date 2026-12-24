@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addScope, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing } from './addPerson';
+import { addScope, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing, tutorPlaces } from './addPerson';
 
 // Q195 (owner: yes, 2026-12-12).
 describe('splitStartName', () => {
@@ -91,5 +91,13 @@ describe('addScope', () => {
     expect(addScope('Test Cluster', false, null, nuclei)).toBeNull();
     expect(addScope(null, true, 'Birchfield', nuclei)).toBeNull();
     expect(addScope('Test Cluster', false, 'East Side', nuclei.filter(n => n.nucleusType !== 'Neighborhood'))).toBeNull();
+  });
+});
+
+describe('tutorPlaces', () => {
+  const p = (name: string, locationId: string | null, clusterName: string | null) => ({ id: `id-${name}`, name, kind: 'NUCLEUS' as const, locationId, clusterName });
+  test('this cluster only, those with a place to send, by name', () => {
+    expect(tutorPlaces([p('Maple Court', 'l2', 'Test Cluster'), p('Birchfield', 'l1', 'Test Cluster'), p('At the cluster', null, 'Test Cluster'),
+      p('Cedar Walk', 'l3', 'Other Cluster'), p('No cluster', 'l4', null)], 'Test Cluster').map(x => x.name)).toEqual(['Birchfield', 'Maple Court']);
   });
 });

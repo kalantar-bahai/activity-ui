@@ -151,3 +151,24 @@ describe('slots', () => {
     expect(h).toContain('data-slot="location"');
   });
 });
+
+// A tutor adding someone (cluster-notebook #628, activity-ui #4): "Where" in place of the neighborhood choices; an
+// editor sees no change.
+describe('tutor mode (addsAsTutor)', () => {
+  const template = (addsAsTutor: boolean) => ({ ...details, individual: { ...details.individual, id: '', inSrp: false }, homeNucleus: null, canMove: true, addsAsTutor }) as unknown as PersonDetails;
+  const render = (addsAsTutor: boolean, require?: 'srp') => renderToStaticMarkup(
+    <Editor nucleus={null} details={template(addsAsTutor)} inSrp={false} householdSize={0} addressBook={{ streets: [], buildings: [] }} onSaved={() => {}} onClose={() => {}}
+      create={{ cluster: 'Test Cluster', require, onMade: () => {} }} />);
+  test('a required Where, and no Neighborhood', () => {
+    const html = render(true);
+    expect(html).toContain('>Where *<');
+    expect(html).toContain('id="person-where"');
+    expect(html).not.toContain('person-neighborhood');
+    expect(html).not.toContain('>Neighborhood');
+  });
+  test('an editor still gets the Neighborhood and no Where', () => {
+    const html = render(false);
+    expect(html).toContain('id="person-neighborhood"');
+    expect(html).not.toContain('person-where');
+  });
+});
