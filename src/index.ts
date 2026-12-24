@@ -7,7 +7,7 @@ export { areaChoiceBody, ownerBody, ownerName, ownerNucleus, ownerParam } from '
 export { parseActivityChange } from './changeBody';
 export type { ActivityChangeBody } from './changeBody';
 export { ActivityUiProvider, useActivityUi } from './context';
-export type { ActivityClient, ActivityUi, AddNewProps, PersonLineProps, PersonNameProps, ScreenProps } from './context';
+export type { AfterCreateProps, ArchivedBannerProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, PersonLineProps, PersonNameProps, ScreenProps } from './context';
 export { default as FlowScreen, leaveGuard } from './FlowScreen';
 export { DateField } from './DateField';
 export { CreateFlow } from './CreateFlow';

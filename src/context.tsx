@@ -61,12 +61,34 @@ export type PersonLineProps = { person: FoundPerson; note?: string };
 // (activity-ui #4 moves the form here). require 'srp' asks for what SRP needs.
 export type AddNewProps = { name: string; owner: OwnerShown; require?: 'srp'; onPicked: (p: FoundPerson) => void };
 
+// The person editor's app-only parts, each an optional slot of ActivityUi: left out, it shows nothing and changes
+// nothing.
+// Above the fields, not when adding: whether they are archived, and its request under way.
+export type ArchivedBannerProps = { details: PersonDetails; disabled: boolean; onChanged: (next: PersonDetails) => void };
+// Not when adding: the caution. readOnly: Inspect.
+export type CautionProps = { nucleus: string | null; details: PersonDetails; disabled: boolean; readOnly: boolean; onChanged: (next: PersonDetails) => void };
+// Under Address: "Record location here". canLocate: the address as saved is on a street or building that can take one,
+// and it is the one typed. It is drawn even when it cannot, so an error it showed stays.
+export type RecordLocationProps = { nucleus: string | null; details: PersonDetails; canLocate: boolean; disabled: boolean; onRecorded: (next: PersonDetails) => void };
+// SRP's comment in pieces, after the items; drawn only when it has some.
+export type CommentProps = { segments: { text: string; definitionId: string | null }[] };
+// What the app asks right after Add person's Save (in nucleus-assistant "How do you know Ben?"). It calls onDone once,
+// however it ends; the person is already saved.
+export type AfterCreateProps = { person: PersonDetails; onDone: () => void };
+// The archive banner, and `waiting`: true while an archive request is under way, so the editor keeps re-reading.
+export type ArchivedBannerSlot = { Banner: ComponentType<ArchivedBannerProps>; waiting: (d: PersonDetails) => boolean };
+
 export type ActivityUi = {
   client: ActivityClient;
   Screen: ComponentType<ScreenProps>;
   PersonName: ComponentType<PersonNameProps>;
   PersonLine: ComponentType<PersonLineProps>;
   AddNew: ComponentType<AddNewProps>;
+  ArchivedBanner?: ArchivedBannerSlot;
+  Caution?: ComponentType<CautionProps>;
+  RecordLocation?: ComponentType<RecordLocationProps>;
+  Comment?: ComponentType<CommentProps>;
+  AfterCreate?: ComponentType<AfterCreateProps>;
 };
 
 const Context = createContext<ActivityUi | null>(null);

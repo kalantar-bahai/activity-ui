@@ -53,7 +53,7 @@ const describe = (f: keyof FormErrors, error: string | undefined) => ({ 'aria-de
 // A place page's Add person (#538): no neighborhood offered. One list, so it never changes the effects that read it.
 const NO_NEIGHBORHOODS: string[] = [];
 
-export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, addressBook, readOnly = false, onSaved, onClose, onMoved, create, needs, fixBirthdate = false, archivedBanner, caution, comment, recordLocation, alsoWaiting }: {
+export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, addressBook, readOnly = false, onSaved, onClose, onMoved, create, needs, fixBirthdate = false }: {
   // null: opened from Home's search (#220), read and saved without a nucleus.
   nucleus: string | null; details: PersonDetails; inSrp: boolean;
   // The neighbourhood's streets and buildings, for suggestions under Address (stage 4a).
@@ -61,7 +61,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
   // Members in the person's household (0 when none): from 2 up, the address is the household's.
   householdSize: number;
   readOnly?: boolean;
-  onSaved(d: PersonDetails): void; onClose: () => void;
+  onSaved: (d: PersonDetails) => void; onClose: () => void;
   // After it closes, when a move was saved here (Q191 part C).
   onMoved?: () => void;
   // Add to SRP (Admin → People not in SRP): the details SRP still needs from this person, marked with * and checked
@@ -69,18 +69,6 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
   needs?: SrpNeed[];
   // Opened to enter the birthdate again (BirthdateFix), when the person's own details can't say it is needed.
   fixBirthdate?: boolean;
-  // The app's own parts, until activity-ui #4's slots replace them. They are method-typed (not function-typed) so an
-  // app's own wider PersonDetails goes through them without a cast. Each is left out when the app gives none.
-  // Above the fields, not when adding: whether they are archived, and its request under way.
-  archivedBanner?(p: { details: PersonDetails; disabled: boolean; onChanged: (next: PersonDetails) => void }): React.ReactNode;
-  // Not when adding: the caution. readOnly: Inspect.
-  caution?(p: { nucleus: string | null; details: PersonDetails; disabled: boolean; readOnly: boolean; onChanged: (next: PersonDetails) => void }): React.ReactNode;
-  // SRP's comment in pieces, after the items; given only when it has some.
-  comment?(p: { segments: { text: string; definitionId: string | null }[] }): React.ReactNode;
-  // Under Address: "Record location here". canLocate: the address as saved is on a street or building that can take one.
-  recordLocation?(p: { nucleus: string | null; details: PersonDetails; canLocate: boolean; disabled: boolean; onRecorded: (next: PersonDetails) => void }): React.ReactNode;
-  // True while something else the app shows is on its way (an archive request), so the editor keeps re-reading.
-  alsoWaiting?(d: PersonDetails): boolean;
   // Add person (coordinator 2026-12-12): the same form for someone not made yet. details is cluster-notebook's
   // newPersonTemplate; Save makes them (createPerson), then onMade. start: the name already typed elsewhere. top: above
   // the fields (the Cluster). belowName: under the name, given the name as typed (people it may already be).
@@ -96,14 +84,14 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     // recheck: goes up when a create's answer was lost, so the list under the name is asked again.
     belowName?: (name: { firstName: string; familyName: string }, recheck: number) => React.ReactNode;
     // Called before onClose, so Add person can stay to ask how they're known (HowKnown).
-    onMade(d: PersonDetails): void;
+    onMade: (d: PersonDetails) => void;
     // 'srp': for a class, group or study circle: SRP needs a family name, sex, a birthdate or an age, and a place (Q195).
     require?: 'srp';
     // What has been entered: anything, and anything beyond the name (so the caller asks before dropping it).
     onEntered?: (entered: { any: boolean; beyondName: boolean }) => void;
   };
 }) {
-  const { client } = useActivityUi();
+  const { client, ArchivedBanner, Caution, RecordLocation, Comment } = useActivityUi();
   const [saved, setSaved] = useState(details);
   // Inspect until Edit is tapped (Q191: one component, so Inspect and Edit can't drift).
   const [viewing, setViewing] = useState(readOnly);
@@ -170,7 +158,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     onSaved(next);
   });
   // Also while an archive request for someone in SRP is under way (#362), so its steps follow it.
-  const waiting = isPending(saved.fieldSync) || Boolean(alsoWaiting?.(saved));
+  const waiting = isPending(saved.fieldSync) || Boolean(ArchivedBanner?.waiting(saved));
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
@@ -412,8 +400,8 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
       <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {create?.top}
         {/* An archive and a caution belong to someone who exists: not while adding. */}
-        {!create && archivedBanner?.({ details: saved, disabled: saving, onChanged: next => { setSaved(next); onSaved(next); } })}
-        {!create && caution?.({ nucleus, details: saved, disabled: saving, readOnly: viewing, onChanged: next => { setSaved(next); onSaved(next); } })}
+        {!create && ArchivedBanner && <ArchivedBanner.Banner details={saved} disabled={saving} onChanged={next => { setSaved(next); onSaved(next); }} />}
+        {!create && Caution && <Caution nucleus={nucleus} details={saved} disabled={saving} readOnly={viewing} onChanged={next => { setSaved(next); onSaved(next); }} />}
         {viewing ? <Shown label="First name">{form.firstName.trim()}</Shown> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor={inputId('firstName')} style={LABEL}>First name{needs?.includes('firstName') ? ' *' : ''}</label>
@@ -512,7 +500,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
             </div>
           )}
           <Note id={noteId('address')} error={errorFor('address')} note={noteFor('address')} />
-          {recordLocation?.({ nucleus, details: saved, canLocate, disabled: saving, onRecorded: next => { setSaved(next); onSaved(next); } })}
+          {RecordLocation && <RecordLocation nucleus={nucleus} details={saved} canLocate={canLocate} disabled={saving} onRecorded={next => { setSaved(next); onSaved(next); }} />}
         </div>
         )}
         {!viewing && !canMove && <Shown label="Neighborhood">{current}</Shown>}
@@ -581,7 +569,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
             : <ItemField key={item.definitionId} {...props} />;
         })}
 
-        {saved.comment && saved.comment.segments.length > 0 && comment?.({ segments: saved.comment.segments })}
+        {saved.comment && saved.comment.segments.length > 0 && Comment && <Comment segments={saved.comment.segments} />}
 
       </div>
 

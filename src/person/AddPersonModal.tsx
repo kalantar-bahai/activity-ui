@@ -57,27 +57,19 @@ function Matches({ name, onPick }: { name: { firstName: string; familyName: stri
 
 // require 'srp': a class, group or study circle, where SRP needs more (Q195).
 // only (Q201): the neighborhoods they may add into when that's all they may do; null for anywhere in the cluster.
-export function AddPerson({ clusters, only = null, startName = '', startNucleus = null, require, atLocalities, placeOptional, onMade, onExisting, onClose, afterCreate, archivedBanner, caution, comment, recordLocation, alsoWaiting }: {
+export function AddPerson({ clusters, only = null, startName = '', startNucleus = null, require, atLocalities, placeOptional, onMade, onExisting, onClose }: {
   clusters: string[]; only?: string[] | null; startName?: string; startNucleus?: string | null; require?: 'srp';
   atLocalities?: { id: string; name: string }[]; placeOptional?: boolean;
-  onMade(d: PersonDetails): void; onExisting: (m: Match) => void; onClose: () => void;
-  // The app's own parts, until activity-ui #4's slots replace them. afterCreate: what the app asks right after Save (in
-  // nucleus-assistant "How do you know Ben?"); it calls onDone once, however it ends. The rest go to the editor.
-  afterCreate?(p: { person: PersonDetails; onDone: () => void }): React.ReactNode;
-  archivedBanner?: React.ComponentProps<typeof PersonDetailsEditor>['archivedBanner'];
-  caution?: React.ComponentProps<typeof PersonDetailsEditor>['caution'];
-  comment?: React.ComponentProps<typeof PersonDetailsEditor>['comment'];
-  recordLocation?: React.ComponentProps<typeof PersonDetailsEditor>['recordLocation'];
-  alsoWaiting?: React.ComponentProps<typeof PersonDetailsEditor>['alsoWaiting'];
+  onMade: (d: PersonDetails) => void; onExisting: (m: Match) => void; onClose: () => void;
 }) {
-  const { client } = useActivityUi();
+  const { client, AfterCreate } = useActivityUi();
   const [cluster, setCluster] = useState(clusters[0] ?? '');
   // After Save, "How do you know Ben?" (HowKnown, the owner's choice, Q197), unless they may have no notes. Then it goes
   // on exactly as without it, once.
   const [asking, setAsking] = useState<{ person: PersonDetails; finish: () => void } | null>(null);
   const keepOpen = useRef(false);
   const made = (d: PersonDetails) => {
-    if (!afterCreate || !askHowKnown(d.canAddNote)) { onMade(d); return; }
+    if (!AfterCreate || !askHowKnown(d.canAddNote)) { onMade(d); return; }
     keepOpen.current = true;
     setAsking({ person: d, finish: once(() => { onClose(); onMade(d); }) });
   };
@@ -118,12 +110,12 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
       </Modal>
     );
   }
-  if (asking) return afterCreate?.({ person: asking.person, onDone: asking.finish });
+  if (asking && AfterCreate) return <AfterCreate person={asking.person} onDone={asking.finish} />;
   if (!form.details || form.cluster !== cluster) return null;
   return (
     // Keyed by cluster: another cluster has its own items, so the form starts again.
     <PersonDetailsEditor key={cluster} nucleus={null} details={form.details} inSrp={false} householdSize={0}
-      onSaved={() => {}} onClose={closeEditor} archivedBanner={archivedBanner} caution={caution} comment={comment} recordLocation={recordLocation} alsoWaiting={alsoWaiting}
+      onSaved={() => {}} onClose={closeEditor}
       create={{
         cluster, only, start: startName.trim() ? splitStartName(startName) : undefined, startNucleus, require, top: top || undefined, atLocalities, placeOptional,
         // recheck: asked again after a create whose answer was lost. Opening someone drops what was typed beyond the name: ask.

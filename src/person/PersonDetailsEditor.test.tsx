@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { PersonDetails } from './types';
 import { testUi } from '../testUi';
-import { ActivityUiProvider } from '../context';
+import { ActivityUiProvider, type ActivityUi } from '../context';
 
 // Modal portals into document.body, which rendering to HTML doesn't have: draw its panel in place.
 vi.mock('./Modal', async () => {
@@ -11,16 +11,17 @@ vi.mock('./Modal', async () => {
 });
 import { PersonDetailsEditor } from './PersonDetailsEditor';
 
-// The app's own parts (caution, comment) are its slots; here they show what they were given.
-const Editor = (props: React.ComponentProps<typeof PersonDetailsEditor>) => (
-  <ActivityUiProvider value={testUi()}>
-    <PersonDetailsEditor
-      caution={p => (p.details as { caution?: { warning: string; reason: string } | null }).caution && (
-        <div>{(p.details as { caution?: { warning: string; reason: string } }).caution?.warning} {(p.details as { caution?: { warning: string; reason: string } }).caution?.reason}</div>)}
-      comment={p => <div>{p.segments.map(g => g.text).join('')}</div>}
-      {...props} />
-  </ActivityUiProvider>
+// The app's own parts are slots: given, each shows what it was given; left out, nothing.
+type EditorProps = React.ComponentProps<typeof PersonDetailsEditor> & { ui?: Partial<ActivityUi> };
+const Editor = ({ ui, ...props }: EditorProps) => (
+  <ActivityUiProvider value={testUi(ui)}><PersonDetailsEditor {...props} /></ActivityUiProvider>
 );
+const SLOTS: Partial<ActivityUi> = {
+  ArchivedBanner: { Banner: p => <div data-slot="archived">archived banner {String(p.disabled)}</div>, waiting: d => (d as { archive?: unknown }).archive === 'open' },
+  Caution: p => <div data-slot="caution">{(p.details as { caution?: { warning: string; reason: string } }).caution?.warning} {(p.details as { caution?: { warning: string; reason: string } }).caution?.reason}{p.readOnly ? ' (read-only)' : ''}</div>,
+  RecordLocation: p => <div data-slot="location">location {String(p.canLocate)}</div>,
+  Comment: p => <div data-slot="comment">{p.segments.map(g => g.text).join('')}</div>,
+};
 
 // Inspect (Q191, coordinator 2026-12-12): every value Edit details holds is shown as real text: nothing hidden, no
 // inputs, phones and emails as links, entries open; an empty field isn't shown.
@@ -44,7 +45,7 @@ const details = {
   archivedAt: null, canArchive: false,
 } as unknown as PersonDetails;
 const html = renderToStaticMarkup(
-  <Editor nucleus={null} details={details} inSrp householdSize={2} readOnly onSaved={() => {}} onClose={() => {}} />);
+  <Editor ui={SLOTS} nucleus={null} details={details} inSrp householdSize={2} readOnly onSaved={() => {}} onClose={() => {}} />);
 
 describe('Edit details read-only (Inspect)', () => {
   test('every value is there as text, a long address in full', () => {
@@ -114,5 +115,39 @@ describe('send this date again', () => {
     expect(render({ ...refused, birthdate: '1990-01-01', birthdateIsEstimated: true })).toContain('This age is right: send it again');
     expect(render({ ...refused, birthdate: null, birthdateIsEstimated: null })).not.toContain('send it again');
     expect(render(refused, { readOnly: true })).not.toContain(OFFER);
+  });
+});
+
+// The app-only parts are optional slots (activity-ui #4): left out they show nothing; given, each shows where it did.
+describe('slots', () => {
+  const edit = (ui: Partial<ActivityUi>, create = false) => renderToStaticMarkup(
+    <Editor ui={ui} nucleus={null} details={details} inSrp householdSize={0} onSaved={() => {}} onClose={() => {}}
+      create={create ? { cluster: 'Test Cluster', onMade: () => {} } : undefined} />);
+  test('left out: nothing of them is drawn', () => {
+    const h = edit({});
+    expect(h).not.toContain('data-slot');
+    expect(h).not.toContain('Call first');
+    expect(h).not.toContain('Met at the summer picnic.');
+  });
+  test('given: the banner and caution above First name, the location under Address, the comment after the items', () => {
+    const h = edit(SLOTS);
+    const at = (t: string) => h.indexOf(t);
+    expect(at('data-slot="archived"')).toBeGreaterThan(-1);
+    expect(at('data-slot="archived"')).toBeLessThan(at('data-slot="caution"'));
+    expect(at('data-slot="caution"')).toBeLessThan(at('>First name'));
+    expect(at('>Address')).toBeLessThan(at('data-slot="location"'));
+    expect(at('data-slot="location"')).toBeLessThan(at('>Phones'));
+    expect(at('Camps')).toBeLessThan(at('data-slot="comment"'));
+    expect(h).toContain('Call first Visits only after the CSO has called ahead, please.');
+  });
+  test('the banner is told the editor is saving state, the caution whether it is Inspect', () => {
+    expect(edit(SLOTS)).toContain('archived banner false');
+    expect(renderToStaticMarkup(<Editor ui={SLOTS} nucleus={null} details={details} inSrp householdSize={0} readOnly onSaved={() => {}} onClose={() => {}} />)).toContain('(read-only)');
+  });
+  test('adding someone: no banner and no caution, as they do not exist yet', () => {
+    const h = edit(SLOTS, true);
+    expect(h).not.toContain('data-slot="archived"');
+    expect(h).not.toContain('data-slot="caution"');
+    expect(h).toContain('data-slot="location"');
   });
 });
