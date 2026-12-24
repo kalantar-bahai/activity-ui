@@ -1,0 +1,37 @@
+// The cluster-notebook shapes the person form reads, as far as it reads them. nucleus-assistant's own types are wider
+// and stay assignable here; it adds its other fields through PersonDetailsExtra.
+import type { AddressParts } from './addressGroups';
+import type { DevotionalHost, PersonContact, PersonFieldSync, PersonItem, Sex } from './personEdit';
+
+export type PersonName = { id: string; firstName: string | null; familyName: string | null; middleNames: string | null; nickname: string | null };
+export type NucleusRef = { id: string; name: string };
+export type AddressLocation = { lat: number; lng: number; accuracy: number; recordedAt: string };
+
+// A person's own values, as cluster-notebook holds them. birthdateIsEstimated is null when unknown (read from SRP).
+export interface PersonValues {
+  firstName: string | null; familyName: string | null; sex: Sex | null;
+  birthdate: string | null; birthdateIsEstimated: boolean | null;
+  address: string | null; phones: string[]; emails: string[]; devotionalHost: DevotionalHost;
+}
+
+// The fields the person editor reads.
+export interface PersonDetailsCore extends PersonValues {
+  individual: PersonName & { place?: { name: string; type: string; cluster?: string | null } | null };
+  estimatedAge: number | null;
+  canEdit: boolean; srp: PersonValues | null; fieldSync: PersonFieldSync[];
+  addressParts?: AddressParts | null; location?: AddressLocation | null;
+  items: PersonItem[];
+  contacts: PersonContact[]; canEditContacts: boolean;
+  homeNucleus?: NucleusRef | null;
+  rolesAt?: { nucleus: NucleusRef; roles: string[]; changeable: string[] }[];
+  comment?: { segments: { text: string; definitionId: string | null }[] } | null;
+  canMove?: boolean; canAddNote?: boolean;
+  // The template answered for a tutor adding someone (cluster-notebook #628).
+  addsAsTutor?: boolean;
+}
+
+// An app adds its own fields to PersonDetails by augmenting this (declare module).
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface PersonDetailsExtra {}
+
+export type PersonDetails = PersonDetailsCore & PersonDetailsExtra;
