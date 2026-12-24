@@ -1,15 +1,10 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CreateFlow } from './CreateFlow';
-import { ActivityUiProvider, type ActivityUi } from './context';
-import { testScreen } from './testScreen';
+import { ActivityUiProvider } from './context';
+import { testUi } from './testUi';
 
-const ui = (): ActivityUi => ({
-  client: { studyItems: vi.fn(() => new Promise<never>(() => {})) },
-  Screen: testScreen,
-  PersonPicker: () => <input placeholder="find" />,
-});
-const render = (el: React.ReactNode, value = ui()) => renderToStaticMarkup(<ActivityUiProvider value={value}>{el}</ActivityUiProvider>);
+const render = (el: React.ReactNode, value = testUi()) => renderToStaticMarkup(<ActivityUiProvider value={value}>{el}</ActivityUiProvider>);
 
 describe('CreateFlow, step 1', () => {
   test('a study circle at the page\'s nucleus: where, the start date, the book while it loads, then tutors', () => {

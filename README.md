@@ -4,8 +4,10 @@ Shared activity screens for the nucleus-assistant and tutor-tracker apps: starti
 remove, the person search and the create-person form. Both apps show the same screens. Each app hosts them in its own
 pages and calls cluster-notebook through its own server routes.
 
-The package is TypeScript and React source with no build step. Nothing is exported yet; the screens move in step by
-step (see the issues).
+The package is TypeScript and React source with no build step. It holds the create steps (`CreateFlow`), the step
+screen (`FlowScreen`), the roster (`RosterPeople`, `AddPersonScreen`), the person search (`PersonSearch`,
+`ActivityPersonSearch`), and the logic beneath them: the activity words, the change body and its check, the roster
+lines. The create-person form follows (see the issues).
 
 ## Using it in an app
 
@@ -34,8 +36,9 @@ step (see the issues).
 
 - **Server calls:** an `ActivityClient`, which the app implements against its own routes. The package never fetches
   by itself.
-- **App chrome and app text:** headers, cards, links to a person and headings outside the steps, through slots. An
-  app using next-intl keeps its own messages.
+- **App chrome and app text,** through slots: `Screen` (the header and card of a step), `PersonName` (a name as the
+  app shows it, with its SRP dot), `PersonLine` (a search result), and `AddNew` (the add-person form, until it moves
+  here). Headings outside the steps stay the app's. An app using next-intl keeps its own messages.
 - **Who may do what:** only cluster-notebook's flags (for example `changeKinds`, `canRemove`, `activityCreateTypes`).
   A screen never branches on which app shows it.
 

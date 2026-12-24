@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import FlowScreen, { leaveGuard } from './FlowScreen';
-import { ActivityUiProvider, type ActivityUi } from './context';
-import { testScreen } from './testScreen';
+import { ActivityUiProvider } from './context';
+import { testUi } from './testUi';
 
 // Leaving a guided change asks only once something has been entered or chosen.
 describe('leaveGuard', () => {
@@ -17,17 +17,11 @@ describe('leaveGuard', () => {
   });
 });
 
-const ui = (over: Partial<ActivityUi> = {}): ActivityUi => ({
-  client: { studyItems: () => new Promise(() => {}) },
-  Screen: testScreen,
-  PersonPicker: () => <input placeholder="find" />,
-  ...over,
-});
 
 describe('FlowScreen', () => {
   test("sits in the app's Screen, with the step count and the actions under the content", () => {
     const html = renderToStaticMarkup(
-      <ActivityUiProvider value={ui()}>
+      <ActivityUiProvider value={testUi()}>
         <FlowScreen title="New study circle" step={{ at: 2, of: 4 }} onBack={() => {}} error="Choose a book." primary={{ label: 'Next', onClick: () => {} }}>
           <p>content</p>
         </FlowScreen>
