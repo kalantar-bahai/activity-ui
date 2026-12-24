@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addScope, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing, tutorPlaces } from './addPerson';
+import { addScope, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing, tutorPlaces, whereView } from './addPerson';
 
 // Q195 (owner: yes, 2026-12-12).
 describe('splitStartName', () => {
@@ -99,5 +99,18 @@ describe('tutorPlaces', () => {
   test('this cluster only, those with a place to send, by name', () => {
     expect(tutorPlaces([p('Maple Court', 'l2', 'Test Cluster'), p('Birchfield', 'l1', 'Test Cluster'), p('At the cluster', null, 'Test Cluster'),
       p('Cedar Walk', 'l3', 'Other Cluster'), p('No cluster', 'l4', null)], 'Test Cluster').map(x => x.name)).toEqual(['Birchfield', 'Maple Court']);
+  });
+});
+
+describe('whereView', () => {
+  test('loading: one disabled Loading…, no choices', () => {
+    expect(whereView(null)).toEqual({ first: 'Loading…', disabled: true, error: '', choices: [] });
+  });
+  test('failed: Choose… and the words, no choices', () => {
+    expect(whereView('failed')).toEqual({ first: 'Choose…', disabled: false, error: "Couldn't load the places.", choices: [] });
+  });
+  test('loaded: Choose… and the places', () => {
+    const places = [{ id: 's1', name: 'Maple Court', kind: 'NUCLEUS' as const, locationId: 'l1', clusterName: 'Test Cluster' }];
+    expect(whereView(places)).toEqual({ first: 'Choose…', disabled: false, error: '', choices: places });
   });
 });

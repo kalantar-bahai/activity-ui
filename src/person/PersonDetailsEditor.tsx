@@ -14,7 +14,7 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
-import { holdSave, keepStart, localityValue, srpMissing, tutorPlaces, type SrpNeed } from './addPerson';
+import { holdSave, keepStart, localityValue, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
 import { btn } from './shared';
@@ -199,6 +199,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     return () => { live = false; };
   }, [tutor, cluster, client]);
   // What the neighborhood checks look at: the tutor's place, else the Neighborhood drop-down's.
+  const whereIs = whereView(places);
   const placeValue = tutor ? where : hood.value;
   const moving = tutor ? where !== '' : canMove && hood.moveTo !== null;
   // A move saved from here: the screen hears of it once the editor closes (the People card closes the panel and
@@ -522,9 +523,10 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label htmlFor="person-where" style={LABEL}>Where *</label>
             <select id="person-where" value={where} disabled={saving} onChange={ev => { setWhere(ev.target.value); setHoodError(''); setJustSaved(false); }} style={INPUT}>
-              <option value="">Choose…</option>
-              {Array.isArray(places) && places.map(p => <option key={p.id} value={p.locationId ?? ''}>{p.name}</option>)}
+              <option value="" disabled={whereIs.disabled}>{whereIs.first}</option>
+              {whereIs.choices.map(p => <option key={p.id} value={p.locationId ?? ''}>{p.name}</option>)}
             </select>
+            {whereIs.error && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{whereIs.error}</div>}
             {hoodError && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{hoodError}</div>}
           </div>
         )}

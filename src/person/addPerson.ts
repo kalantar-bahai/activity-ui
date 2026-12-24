@@ -50,6 +50,14 @@ export function tutorPlaces(all: StudyPlace[], cluster: string): StudyPlace[] {
   return all.filter(p => p.clusterName === cluster && p.locationId !== null).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// What the tutor's "Where" select says while its places load or when they couldn't be read: null while loading, 'failed'.
+export const PLACES_FAILED = "Couldn't load the places.";
+export function whereView(places: StudyPlace[] | null | 'failed'): { first: string; disabled: boolean; error: string; choices: StudyPlace[] } {
+  if (places === null) return { first: 'Loading…', disabled: true, error: '', choices: [] };
+  if (places === 'failed') return { first: 'Choose…', disabled: false, error: PLACES_FAILED, choices: [] };
+  return { first: 'Choose…', disabled: false, error: '', choices: places };
+}
+
 // The starting neighborhood (the page's nucleus) stays chosen from the start. It is dropped only when the loaded
 // choices really lack it (a page that isn't a neighborhood); while they load, or if they failed, it stays and the
 // server decides (coordinator's review of #412). Any other pick is the user's own and is kept.

@@ -165,6 +165,8 @@ describe('tutor mode (addsAsTutor)', () => {
     expect(html).toContain('id="person-where"');
     expect(html).not.toContain('person-neighborhood');
     expect(html).not.toContain('>Neighborhood');
+    // The places are still loading in a static render: one disabled "Loading…".
+    expect(html).toMatch(/<option value="" disabled="" selected="">Loading…<\/option>/);
   });
   test('an editor still gets the Neighborhood and no Where', () => {
     const html = render(false);
