@@ -1,0 +1,80 @@
+'use client';
+
+import { useState } from 'react';
+import { useActivityUi } from './context';
+import type { FoundPerson, OwnerShown } from './types';
+import { usePeopleSearch } from './useSearch';
+
+// Search everyone in the cluster (name and place); someone not found is added with "Add “name”…": the app's
+// add-person form, with the typed name, after which they are picked. allowCreate false hides it; require 'srp'
+// (classes, groups, study circles) asks for what SRP needs. With onCancel, Esc and a Cancel button close it; closing
+// unmounts it, so what was typed is gone.
+export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, placeholder = 'Find a person in this cluster…', allowCreate = true, require }: {
+  // A nucleus's name, or the place the page is on.
+  at: string | OwnerShown; hiddenIds?: string[]; onPick: (p: FoundPerson) => void; onCancel?: () => void; placeholder?: string; allowCreate?: boolean;
+  require?: 'srp';
+}) {
+  const { PersonLine, AddNew } = useActivityUi();
+  const owner: OwnerShown = typeof at === 'string' ? { nucleus: at } : at;
+  const [input, setInput] = useState('');
+  const [results, setResults] = useState<FoundPerson[]>([]);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState('');
+
+  usePeopleSearch(input, owner, {
+    found: (people, more) => { setResults(people); setMore(more); setError(''); },
+    failed: setError,
+  });
+
+  const query = input.trim();
+  return (
+    <div style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: 8, marginBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input
+          autoFocus
+          value={input}
+          onChange={e => { setInput(e.target.value); setResults([]); setMore(false); }}
+          onKeyDown={onCancel && (e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); } })}
+          placeholder={placeholder}
+          aria-label="Find a person"
+          style={{ flex: 1, minWidth: 0 }}
+        />
+        {onCancel && (
+          <button type="button" onClick={onCancel}
+            style={{ flex: 'none', minHeight: 36, padding: '4px 10px', background: 'white', color: '#4a5568', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer', fontSize: 13 }}>
+            Cancel
+          </button>
+        )}
+      </div>
+      {query && (
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column' }}>
+          {results.map(p => (
+            <button key={p.id} type="button" onClick={() => { setInput(''); setResults([]); onPick(p); }}
+              style={{ textAlign: 'left', background: 'none', border: 'none', padding: '6px 2px', cursor: 'pointer', minWidth: 0 }}>
+              <PersonLine person={p} note={hiddenIds.includes(p.id) ? '(hidden here)' : undefined} />
+            </button>
+          ))}
+          {more && <div style={{ fontSize: 12, color: '#718096', padding: '2px' }}>Keep typing to narrow the list.</div>}
+          {allowCreate && (
+            <AddNew name={query} owner={owner} require={require}
+              // Their name stays in the box, so they're found: if the next step fails, a retry picks them, never a second add.
+              onPicked={p => { setInput(p.name); setResults([]); onPick(p); }} />
+          )}
+        </div>
+      )}
+      {error && <div style={{ fontSize: 12, color: '#c53030', marginTop: 4 }}>{error}</div>}
+    </div>
+  );
+}
+
+// The person search for activities. With allowNew (Activity.canAddPeopleNotInSrp, or the place's
+// activityPeopleNotInSrpAllowed), someone not found is added with the add-person form, asking for what SRP needs;
+// without it, only people already recorded can be found and added.
+export function ActivityPersonSearch({ owner, allowNew, onPick, onCancel, placeholder = 'Search everyone in the cluster' }: {
+  owner: OwnerShown; allowNew: boolean; onPick: (p: { id: string; name: string }) => void; onCancel?: () => void; placeholder?: string;
+}) {
+  return (
+    <PersonSearch at={owner} allowCreate={allowNew} require="srp"
+      placeholder={placeholder} onCancel={onCancel} onPick={p => onPick({ id: p.id, name: p.name })} />
+  );
+}

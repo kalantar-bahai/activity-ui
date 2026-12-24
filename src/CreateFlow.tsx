@@ -6,6 +6,7 @@ import { useActivityUi } from './context';
 import { formatDate, localToday } from './dates';
 import { DateField } from './DateField';
 import FlowScreen from './FlowScreen';
+import { ActivityPersonSearch } from './PersonSearch';
 import { areaChoiceBody, ownerBody, ownerName } from './owner';
 import { FIELD, HEAD, INPUT, NOTE, ROW } from './styles';
 import type { ActivityTypeCode, OwnerShown, StudyItem } from './types';
@@ -16,7 +17,6 @@ export type Send = (body: ActivityChangeBody) => Promise<string | null>;
 
 // People picked for a new activity: a list with "−", and the cluster search.
 function PickPeople({ owner, people, setPeople, what, allowNew }: { allowNew: boolean; owner: OwnerShown; people: { id: string; name: string }[]; setPeople: (p: { id: string; name: string }[]) => void; what: string }) {
-  const { PersonPicker } = useActivityUi();
   return (
     <>
       {people.length === 0 && <div style={NOTE}>No {what} yet.</div>}
@@ -27,7 +27,7 @@ function PickPeople({ owner, people, setPeople, what, allowNew }: { allowNew: bo
             style={{ width: 36, height: 36, borderRadius: 18, border: '1px solid #cbd5e0', background: 'white', fontSize: 20, cursor: 'pointer' }}>−</button>
         </div>
       ))}
-      <PersonPicker owner={owner} allowNew={allowNew} placeholder="Search everyone in the cluster"
+      <ActivityPersonSearch owner={owner} allowNew={allowNew}
         onPick={p => { if (!people.some(x => x.id === p.id)) setPeople([...people, { id: p.id, name: p.name }]); }} />
     </>
   );
