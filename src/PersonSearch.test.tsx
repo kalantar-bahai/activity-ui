@@ -14,6 +14,10 @@ describe('PersonSearch', () => {
     expect(html).not.toContain('Cancel');
     expect(render(<PersonSearch at="Maple Court" onPick={() => {}} onCancel={() => {}} />)).toContain('>Cancel</button>');
   });
+  test("16px and at least 44px high, so iPhones don't zoom and it is easy to tap (#8)", () => {
+    const html = render(<PersonSearch at="Maple Court" onPick={() => {}} />);
+    expect(html).toMatch(/<input[^>]*style="[^"]*font-size:16px[^"]*min-height:44px/);
+  });
   test('the activity search says it searches everyone in the cluster', () => {
     expect(render(<ActivityPersonSearch owner={{ nucleus: 'N' }} allowNew onPick={() => {}} />)).toContain('placeholder="Search everyone in the cluster"');
   });

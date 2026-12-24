@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useActivityUi } from './context';
+import { INPUT } from './styles';
 import type { FoundPerson, OwnerShown } from './types';
 import { usePeopleSearch } from './useSearch';
 
@@ -37,7 +38,8 @@ export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, pla
           onKeyDown={onCancel && (e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); } })}
           placeholder={placeholder}
           aria-label="Find a person"
-          style={{ flex: 1, minWidth: 0 }}
+          // 16px so iPhones don't zoom in, and 44px high to tap (#8).
+          style={{ ...INPUT, flex: 1, minWidth: 0 }}
         />
         {onCancel && (
           <button type="button" onClick={onCancel}
