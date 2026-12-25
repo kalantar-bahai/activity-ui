@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  allowedActions, completionChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, continuingChoices, dayAfter, nextItemChoices, validateCompletion,
+  allowedActions, completeEdited, completionChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, continuingChoices, dayAfter, nextItemChoices, validateCompletion,
 } from './ending';
 
 // Moved with the screens from nucleus-assistant's lib/activityEdit.test.ts (#21).
@@ -155,5 +155,21 @@ describe('what PersonName needs', () => {
   test('the choices carry it', () => {
     expect(completionChoices(itemPeople(r))[0].look).toEqual({ inSrp: false, archived: false, possibleMatch: true });
     expect(continuingChoices(itemPeople(r))[1].look).toEqual({ inSrp: true, archived: true, possibleMatch: false });
+  });
+});
+
+// #27 (owner, #15): Cancel and Back ask only when something was entered or changed, never for moving on a step.
+describe('completeEdited', () => {
+  const base = { completedOn: '2026-12-25', today: '2026-12-25', ticks: {}, added: 0, nextItem: null, nextStart: null, continuing: {} };
+  test('nothing entered, whatever the step: not edited', () => {
+    expect(completeEdited(base)).toBe(false);
+  });
+  test('each value counts', () => {
+    expect(completeEdited({ ...base, completedOn: '2026-12-24' })).toBe(true);
+    expect(completeEdited({ ...base, ticks: { i1: false } })).toBe(true);
+    expect(completeEdited({ ...base, added: 1 })).toBe(true);
+    expect(completeEdited({ ...base, nextItem: 'Grade 3' })).toBe(true);
+    expect(completeEdited({ ...base, nextStart: '2026-12-26' })).toBe(true);
+    expect(completeEdited({ ...base, continuing: { i1: false } })).toBe(true);
   });
 });

@@ -110,7 +110,8 @@ export function CreateFlow({ owner, code, singular, send, onClose, onCancel, all
   const primary = step < 4
     ? { label: labels[step - 1], onClick: nextStep }
     : { label: saving ? 'Saving…' : 'Save', onClick: () => void save(), disabled: saving };
-  const dirty = step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0;
+  // The values only, not the step (#27): pressing Next is not a change.
+  const dirty = start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0;
   return (
     <FlowScreen title={title} step={{ at: step, of: 4 }} onBack={back} error={error} primary={primary}
       secondary={cancelAction(dirty, saving, onCancel ?? onClose)} dirty={dirty}>
