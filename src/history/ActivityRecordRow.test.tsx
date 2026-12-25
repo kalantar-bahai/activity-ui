@@ -26,3 +26,8 @@ describe('ActivityRecordRow', () => {
     expect(renderToStaticMarkup(<ActivityRecordRow line={line} onOpen={() => {}} />)).toMatch(/<button type="button"[^>]*>Facilitator · Study circle, Maple Court<\/button>/);
   });
 });
+
+// #34: the link is a 44px tap target, as onOpen's button is.
+test('href: the link is 44px tall', () => {
+  expect(renderToStaticMarkup(<ActivityRecordRow line={line} href="/c/a1" />)).toMatch(/<a href="\/c\/a1" style="[^"]*display:inline-flex;align-items:center;min-height:44px/);
+});

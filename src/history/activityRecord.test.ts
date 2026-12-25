@@ -88,3 +88,13 @@ test('activityDatesText: the dates and completion alone, for the course chips', 
     .toBe('Jan 10, 2024 → Jun 2, 2024 (completed)');
   expect(activityDatesText(act({ startDate: null, endDate: null, current: false }))).toBeNull();
 });
+
+// #34 (tutor-tracker #74).
+test('a missing end date reads "date not recorded", never "?"', () => {
+  expect(activityLines([act({ studyItem: 'Book 1', startDate: '2024-09-01', endDate: null, current: false, completed: true, personCompleted: true })])[0].detail)
+    .toBe('Book 1 · Sep 1, 2024 → date not recorded (completed)');
+});
+test("the activity's own title, when given, in place of its type; the place stays second", () => {
+  expect(activityLines([act({ title: 'Tuesday circle', activityType: 'sc', heldAt: 'Eastgate' })])[0].title).toBe('Participant · Tuesday circle, Eastgate');
+  expect(activityLines([act({ title: null, activityType: 'sc', heldAt: 'Eastgate' })])[0].title).toBe('Participant · Study circle, Eastgate');
+});

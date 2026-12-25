@@ -12,6 +12,8 @@ export type ActivityRecord = {
   studyItem: string | null; studyItemTitle: string | null;
   startDate: string | null; endDate: string | null; completed: boolean; current: boolean | null;
   personCompleted: boolean | null; activityStartDate?: string | null; precision?: DatePrecision;
+  // The activity's own name (#34), shown in place of its type so two at one place differ.
+  title?: string | null;
 };
 
 export const FACILITATES_ICON = '🎓';
@@ -42,7 +44,7 @@ function datesText(r: ActivityRecord): string | null {
     const started = r.activityStartDate ? `${ACTIVITY_NOUNS[r.activityType] ?? 'activity'} started ${when(r.activityStartDate)}` : NO_START_DATE;
     return r.current || !r.endDate ? started : `${started}, ended ${when(r.endDate)}`;
   }
-  return `${when(r.startDate)} → ${r.current ? 'now' : r.endDate ? when(r.endDate) : '?'}`;
+  return `${when(r.startDate)} → ${r.current ? 'now' : formatActivityDate(r.endDate, r.precision)}`;
 }
 // The dates and completion of an entry, one wording for the history rows and nucleus-assistant's course chips.
 export function activityDatesText(r: ActivityRecord): string | null {
@@ -54,7 +56,7 @@ export type ActivityLine = { key: string; icon: string; title: string; detail: s
 
 // One entry as its line: "Facilitator · Study circle, Maple Court" over "Book 1 · Reflections … · Sep 7, 2025 → now".
 export function recordLine(r: ActivityRecord, key: string): ActivityLine {
-  const what = [ACTIVITY_TYPE_NAMES[r.activityType] ?? r.activityType, r.heldAt].filter(Boolean).join(', ');
+  const what = [r.title || (ACTIVITY_TYPE_NAMES[r.activityType] ?? r.activityType), r.heldAt].filter(Boolean).join(', ');
   return {
     key,
     icon: facilitates(r) ? FACILITATES_ICON : PARTICIPATES_ICON,
