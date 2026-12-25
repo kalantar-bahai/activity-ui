@@ -65,6 +65,6 @@ describe('SrpCheckView', () => {
 test('asks only from its mount effect, keyed on the person and Try again, not on the client', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('./SrpCheckStatus.tsx', import.meta.url), 'utf8');
-  expect(src.match(/\.check\(/g)).toHaveLength(1);
-  expect(src).toContain('}, [individualId, inSrp, attempt, hasSlot]);');
+  expect(src).not.toMatch(/\.check\(/);
+  expect(src).toContain('usePersonCheck(individualId, inSrp, true)');
 });

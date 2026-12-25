@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
 import { useActivityUi } from '../context';
-import {
-  canRetrySrpCheck, followSrpCheck, srpActivityEntries, srpBookLines, srpEmptyText, srpGaveUpText, srpStatusText, type SrpFollow,
-} from './srpCheck';
+import { canRetrySrpCheck, srpActivityEntries, srpBookLines, srpEmptyText, srpGaveUpText, srpStatusText, type SrpFollow } from './srpCheck';
+import { usePersonCheck } from './usePersonCheck';
 
 // A person's activities as SRP lists them, beyond those the app already lists (activity-ui #31, from nucleus-assistant's
 // "Also in SRP", #323). The app mounts it only when the person's activities (or study history) are opened, so SRP is
@@ -14,42 +12,11 @@ export function SrpCheckStatus({ individualId, inSrp, ownActivityIds }: {
   // Activities the app already lists, left out here.
   ownActivityIds: string[];
 }) {
-  const slot = useActivityUi().client.srpActivities;
-  // The latest slot, read when asking: a client made anew on each render must never ask SRP again.
-  const slotRef = useRef(slot);
-  useEffect(() => { slotRef.current = slot; });
-  const hasSlot = Boolean(slot);
-  const [state, setState] = useState<SrpFollow>({ s: null, error: null, gaveUp: false });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const calls = slotRef.current;
-    if (!inSrp || !calls) return;
-    let live = true;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    void followSrpCheck({
-      ask: async () => ({ ...await calls.check(individualId), gaveUp: false }),
-      read: async () => ({ ...await calls.read(individualId), gaveUp: false }),
-      wait: ms => new Promise<void>(done => { const t = setTimeout(() => { timers.delete(t); done(); }, ms); timers.add(t); }),
-      now: () => Date.now(), live: () => live, show: setState,
-    });
-    return () => { live = false; timers.forEach(clearTimeout); };
-  }, [individualId, inSrp, attempt, hasSlot]);
-
-  // After a failure, show Try again once cluster-notebook's cooldown is over (re-render then, for the button).
-  const [, setTick] = useState(0);
-  const retryAfter = state.s?.status === 'FAILED' ? state.s.retryAfter ?? null : null;
-  useEffect(() => {
-    if (!retryAfter) return;
-    const ms = Date.parse(retryAfter) - Date.now();
-    if (ms <= 0) return;
-    const t = setTimeout(() => setTick(n => n + 1), ms + 500);
-    return () => clearTimeout(t);
-  }, [retryAfter]);
-
+  const hasSlot = Boolean(useActivityUi().client.srpActivities);
+  // The asking and reading are usePersonCheck's, the same as PersonHistory's (#33).
+  const { state, tryAgain } = usePersonCheck(individualId, inSrp, true);
   if (!hasSlot) return null;
   if (!inSrp) return <div style={MUTED}>Not in SRP yet, so SRP has no activities for them.</div>;
-  const tryAgain = () => { setState({ s: null, error: null, gaveUp: false }); setAttempt(a => a + 1); };
   return <SrpCheckView state={state} ownActivityIds={ownActivityIds} now={new Date()} onTryAgain={tryAgain} />;
 }
 
