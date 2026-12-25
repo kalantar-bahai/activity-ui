@@ -14,6 +14,7 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
+import { FindPicker } from '../FindPicker';
 import { holdSave, keepStart, localityValue, placeError, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
@@ -526,12 +527,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
         {!viewing && !canMove && !tutor && <Shown label="Neighborhood">{current}</Shown>}
         {tutor && !viewing && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="person-where" style={LABEL}>Where *</label>
-            <select id="person-where" value={where} disabled={saving} onChange={ev => { setWhere(ev.target.value); setHoodError(''); setJustSaved(false); }} style={INPUT}>
-              <option value="" disabled={whereIs.disabled}>{whereIs.first}</option>
-              {whereIs.choices.map(p => <option key={p.id} value={p.locationId ?? ''}>{p.name}</option>)}
-            </select>
-            {whereIs.error && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{whereIs.error}</div>}
+            <FindPicker id="person-where" label="Where" required value={where} disabled={saving} loading={whereIs.disabled}
+              onChange={v => { setWhere(v); setHoodError(''); setJustSaved(false); }} error={whereIs.error || undefined}
+              groups={[{ options: whereIs.choices.map(p => ({ value: p.locationId ?? '', label: p.name })) }]} />
             {hoodError && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{hoodError}</div>}
           </div>
         )}

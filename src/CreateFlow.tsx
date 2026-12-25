@@ -8,9 +8,13 @@ import { DateField } from './DateField';
 import FlowScreen from './FlowScreen';
 import { ActivityPersonSearch } from './PersonSearch';
 import { areaChoiceBody, ownerBody, ownerName } from './owner';
-import { FIELD, HEAD, INPUT, NOTE, ROW } from './styles';
+import { FindPicker } from './FindPicker';
+import { FIELD, HEAD, NOTE, ROW } from './styles';
 import type { ActivityTypeCode, OwnerShown, StudyItem } from './types';
 import { facilitatorWords } from './words';
+
+// The pickers' labels, as the step's other fields (FIELD).
+const PICK_LABEL: React.CSSProperties = { fontSize: FIELD.fontSize, color: FIELD.color };
 
 // Sends one change; resolves to SRP's or cluster-notebook's refusal to show, or null once it is accepted.
 export type Send = (body: ActivityChangeBody) => Promise<string | null>;
@@ -57,7 +61,8 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
   const where = locality?.name ?? areaWhere ?? ownerName(owner);
   const [start, setStart] = useState(localToday(new Date()));
   const [studyItems, setStudyItems] = useState<StudyItem[] | null>(null);
-  const [studyItem, setStudyItem] = useState('');
+  // null: not touched, so the first book; '' once ✕ clears it.
+  const [studyItem, setStudyItem] = useState<string | null>(null);
   const [teachers, setTeachers] = useState<Picked[]>([]);
   const [participants, setParticipants] = useState<Picked[]>([]);
   const [startedOn] = useState(start);
@@ -72,7 +77,7 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
       .then(setStudyItems, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- owner is read through ownerKey
   }, [client, ownerKey, code]);
-  const chosen = studyItem || studyItems?.[0]?.name || '';
+  const chosen = studyItem ?? studyItems?.[0]?.name ?? '';
   const studies = code === 'cc' ? 'Grade' : code === 'jyg' ? 'Text' : 'Book';
   const title = `New ${singular.toLowerCase()}`;
   const back = () => { setError(''); if (step === 1) onClose(); else setStep(step - 1); };
@@ -99,35 +104,22 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
     : { label: saving ? 'Saving…' : 'Save', onClick: () => void save(), disabled: saving };
   return (
     <FlowScreen title={title} step={{ at: step, of: 4 }} onBack={back} error={error} primary={primary}
-      dirty={step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== '' || teachers.length > 0 || participants.length > 0}>
+      dirty={step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0}>
       {step === 1 && (
         <>
           {area ? (
-            <label style={FIELD}>
-              Where
-              <select value={areaChoice} onChange={e => setAreaChoice(e.target.value)} style={INPUT}>
-                <option value="">{area.localityName ?? 'Choose…'}</option>
-                <optgroup label="Nuclei">{area.nuclei.map(n => <option key={n} value={`nucleus:${n}`}>{n}</option>)}</optgroup>
-                {area.localities && <optgroup label="Localities">{area.localities.map(l => <option key={l.id} value={`locality:${l.id}`}>{l.name}</option>)}</optgroup>}
-              </select>
-            </label>
+            <FindPicker id="new-activity-where" label="Where" labelStyle={PICK_LABEL} value={areaChoice} onChange={setAreaChoice} groups={[
+              ...(area.localityName ? [{ options: [{ value: '', label: area.localityName }] }] : []),
+              { label: 'Nuclei', options: area.nuclei.map(n => ({ value: `nucleus:${n}`, label: n })) },
+              ...(area.localities ? [{ label: 'Localities', options: area.localities.map(l => ({ value: `locality:${l.id}`, label: l.name })) }] : []),
+            ]} />
           ) : localities && localities.length > 1 ? (
-            <label style={FIELD}>
-              Locality
-              <select value={localityId} onChange={e => setLocalityId(e.target.value)} style={INPUT}>
-                <option value="">Choose…</option>
-                {localities.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-            </label>
+            <FindPicker id="new-activity-locality" label="Locality" labelStyle={PICK_LABEL} value={localityId} onChange={setLocalityId}
+              groups={[{ options: localities.map(l => ({ value: l.id, label: l.name })) }]} />
           ) : <div style={{ fontSize: 15, color: '#2d3748' }}>{singular} at <strong>{where}</strong></div>}
           <DateField label="Start date" value={start} onChange={setStart} />
-          <label style={FIELD}>
-            {studies}
-            <select value={chosen} onChange={e => setStudyItem(e.target.value)} style={INPUT} disabled={!studyItems}>
-              {!studyItems && <option value="">Loading…</option>}
-              {(studyItems ?? []).map(i => <option key={i.name} value={i.name}>{i.title && i.title !== i.name ? `${i.name} · ${i.title}` : i.name}</option>)}
-            </select>
-          </label>
+          <FindPicker id="new-activity-study" label={studies} labelStyle={PICK_LABEL} value={chosen} onChange={setStudyItem} loading={!studyItems}
+            groups={[{ options: (studyItems ?? []).map(i => ({ value: i.name, label: i.title && i.title !== i.name ? `${i.name} · ${i.title}` : i.name })) }]} />
         </>
       )}
       {step === 2 && <><div style={HEAD}>{words.Many}</div><PickPeople owner={owner} people={teachers} setPeople={setTeachers} what={words.many} allowNew={allowNew} /></>}
