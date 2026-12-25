@@ -31,7 +31,7 @@ function completionNote(r: ActivityRecord): string | null {
 }
 // The dates of an entry: "Sep 8, 2026 → now", "Sep 7, 2025 → Jun 30, 2026"; with no start date for the item but one for
 // the activity, "class started Jul 13, 2026" (group, study circle by type; owner's example, coordinator 2026-12-12); with
-// neither, "no start date in SRP" (as under Also in SRP); and when it ended. Null with none.
+// neither, "start date not recorded" (as under Also in SRP); and when it ended. Null with none.
 const ACTIVITY_NOUNS: Record<string, string> = { cc: 'class', jyg: 'group', sc: 'study circle' };
 function datesText(r: ActivityRecord): string | null {
   if (!r.startDate && !r.endDate && !r.current) return null;

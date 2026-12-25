@@ -41,18 +41,18 @@ describe('activityLines', () => {
     expect(one({ activityType: 'jyg', studyItem: 'Breezes', studyItemTitle: 'Breezes' })).toBe('Breezes · group started Jul 13, 2026');
     expect(one({ activityType: 'sc', studyItem: 'Book 1', studyItemTitle: 'Book 1' })).toBe('Book 1 · study circle started Jul 13, 2026');
     expect(one({ activityType: 'cc', current: false, endDate: '2026-11-30' })).toBe('Grade 1 · class started Jul 13, 2026, ended Nov 30, 2026');
-    expect(one({ activityType: 'cc', activityStartDate: null })).toBe('Grade 1 · no start date in SRP');
+    expect(one({ activityType: 'cc', activityStartDate: null })).toBe('Grade 1 · start date not recorded');
   });
   test('children\'s class label, unknown type code as given, missing place and dates', () => {
     expect(activityLines([act({ activityType: 'cc', heldAt: null })])[0].title).toBe('Participant · Children\'s class');
     expect(activityLines([act({ activityType: 'xx' })])[0].title).toBe('Participant · xx, Clover Farm');
     expect(activityLines([act({ startDate: null, endDate: null, current: false })])[0].detail).toBe('');
-    expect(activityLines([act({ startDate: null, endDate: '2024-06-02', current: false })])[0].detail).toBe('no start date in SRP, ended Jun 2, 2024');
+    expect(activityLines([act({ startDate: null, endDate: '2024-06-02', current: false })])[0].detail).toBe('start date not recorded, ended Jun 2, 2024');
   });
   // Owner saw "Grade 1 · Grade 1 · ? → now (did not complete)" (coordinator, 2026-12-12).
-  test('current and undated: the item once, and "no start date in SRP" as under Also in SRP', () => {
+  test('current and undated: the item once, and "start date not recorded" as under Also in SRP', () => {
     const one = (over: Partial<Participation>) => activityLines([act({ activityType: 'cc', studyItem: 'Grade 1', studyItemTitle: 'Grade 1', ...over })])[0].detail;
-    expect(one({ startDate: null, current: true })).toBe('Grade 1 · no start date in SRP');
+    expect(one({ startDate: null, current: true })).toBe('Grade 1 · start date not recorded');
     expect(one({ startDate: '2026-09-08', current: true })).toBe('Grade 1 · Sep 8, 2026 → now');
   });
   test('current with personCompleted false: not "did not complete", the grade is still going', () => {

@@ -5,7 +5,8 @@
 import { formatActivityDate } from '../dates';
 
 // Said the same way wherever SRP gave no start date (owner, 2026-12-12; it also leaves it out for one not started yet).
-export const NO_START_DATE = 'no start date in SRP';
+// Q286 (owner, 2026-12-25): no mention of SRP in a person's history.
+export const NO_START_DATE = 'start date not recorded';
 
 // Confirmed with cluster-notebook 2026-12-06 (their #315; issue #323): a person's activities as SRP lists them, from a
 // lookup the worker makes. checkSrpActivities queues one, waking the worker at once, or returns the current state if a
