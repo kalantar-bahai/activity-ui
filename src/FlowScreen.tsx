@@ -14,6 +14,8 @@ interface Props {
   // Left out where the screen's own content acts (a search that adds on a tap); ← Back leaves it.
   primary?: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean };
   secondary?: { label: string; onClick: () => void; disabled?: boolean };
+  // Cancel, under the secondary (#21): where a flow needs both, as Complete's last step ("The class ends instead").
+  cancel?: { onClick: () => void; disabled?: boolean };
   error?: string;
   // Something has been entered or chosen: leaving by the header's buttons asks first.
   dirty?: boolean;
@@ -30,7 +32,7 @@ export function leaveGuard(dirty: boolean, ask: (q: string) => boolean = q => wi
 
 // One screen of a guided change: a full page, not a popup, so the phone keyboard never hides the form. The app's
 // Screen gives the header and the card; the primary action sits under the content.
-export default function FlowScreen({ title, step, onBack, backLabel = 'Back', children, primary, secondary, error, dirty = false }: Props) {
+export default function FlowScreen({ title, step, onBack, backLabel = 'Back', children, primary, secondary, cancel, error, dirty = false }: Props) {
   const { Screen } = useActivityUi();
   return (
     <Screen title={title} onBack={onBack} backLabel={backLabel} stay={leaveGuard(dirty)}
@@ -48,6 +50,12 @@ export default function FlowScreen({ title, step, onBack, backLabel = 'Back', ch
           <button type="button" onClick={secondary.onClick} disabled={secondary.disabled}
             style={{ ...BTN, fontWeight: 500, background: 'white', color: '#2a4365', border: '1px solid #cbd5e0' }}>
             {secondary.label}
+          </button>
+        )}
+        {cancel && (
+          <button type="button" onClick={cancel.onClick} disabled={cancel.disabled}
+            style={{ ...BTN, fontWeight: 500, background: 'white', color: '#2a4365', border: '1px solid #cbd5e0' }}>
+            Cancel
           </button>
         )}
       </div>

@@ -7,11 +7,14 @@ export { areaChoiceBody, ownerBody, ownerName, ownerNucleus, ownerParam } from '
 export { parseActivityChange } from './changeBody';
 export type { ActivityChangeBody } from './changeBody';
 export { ActivityUiProvider, useActivityUi } from './context';
-export type { AfterCreateProps, ArchivedBannerProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, PersonLineProps, PersonNameProps, ScreenProps } from './context';
+export type { AfterCreateProps, ArchivedBannerProps, CompletionGuideProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, PersonLineProps, PersonNameProps, ScreenProps } from './context';
 export { default as FlowScreen, leaveGuard } from './FlowScreen';
 export { DateField } from './DateField';
 export { CreateFlow } from './CreateFlow';
 export type { AreaPlaces, Send } from './CreateFlow';
+// Ending an item or an activity, and correcting a completed item (#21).
+export { CompleteFlow, CorrectFlow, SuspendFlow } from './EndingFlows';
+export * from './ending';
 export { hiddenText, othersLines, personName, removeLabel } from './roster';
 export { createSearchSchedule } from './searchSchedule';
 export { searchByName } from './searchByName';

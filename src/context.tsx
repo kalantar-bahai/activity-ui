@@ -77,6 +77,9 @@ export type CommentProps = { segments: { text: string; definitionId: string | nu
 // What the app asks right after Add person's Save (in nucleus-assistant "How do you know Ben?"). It calls onDone once,
 // however it ends; the person is already saved.
 export type AfterCreateProps = { person: PersonDetails; onDone: () => void };
+// Above "Who completed it", when completing an item or correcting a completed one (#21): what the app knows its people
+// studied, e.g. tutor-tracker's sections recorded per participant (owner's Q31 2A: a guide, not a requirement).
+export type CompletionGuideProps = { activityId: string; code: ActivityTypeCode; studyItem: string; itemStartDate: string | null };
 // The archive banner, and `waiting`: true while an archive request is under way, so the editor keeps re-reading.
 export type ArchivedBannerSlot = { Banner: ComponentType<ArchivedBannerProps>; waiting: (d: PersonDetails) => boolean };
 
@@ -91,6 +94,7 @@ export type ActivityUi = {
   RecordLocation?: ComponentType<RecordLocationProps>;
   Comment?: ComponentType<CommentProps>;
   AfterCreate?: ComponentType<AfterCreateProps>;
+  CompletionGuide?: ComponentType<CompletionGuideProps>;
 };
 
 const Context = createContext<ActivityUi | null>(null);
