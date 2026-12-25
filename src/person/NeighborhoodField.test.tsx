@@ -16,8 +16,8 @@ describe('NeighborhoodField', () => {
     const h = html({});
     expect(h).toContain('>Neighborhood</label>');
     // #13: the type-to-find box, showing the current one with ✕.
-    expect(h).toContain('<span id="person-neighborhood">Maple Court</span>');
-    expect(h).toContain('aria-label="Clear Neighborhood"');
+    expect(h).toMatch(/<button type="button" id="person-neighborhood"[^>]*aria-haspopup="listbox" aria-expanded="false"[^>]*><span[^>]*>Maple Court<\/span><span aria-hidden="true"[^>]*>▾<\/span><\/button>/);
+    expect(h).not.toContain('✕');
     expect(h).not.toContain('Also moves');
     expect(h).not.toContain('Keep roles');
     expect(h).not.toContain('Use ');
@@ -59,7 +59,7 @@ describe('NeighborhoodField, a choice not yet listed', () => {
   test('shown and selected', () => {
     const h = renderToStaticMarkup(<NeighborhoodField value="Cedar Walk" current={null} name="Ana" choices={[]} suggestion={null} alsoMoves={[]} oldRoles={[]}
       keep disabled={false} onChoose={() => {}} onKeep={() => {}} />);
-    expect(h).toContain('<span id="person-neighborhood">Cedar Walk</span>');
+    expect(h).toMatch(/<button type="button" id="person-neighborhood"[^>]*aria-haspopup="listbox" aria-expanded="false"[^>]*><span[^>]*>Cedar Walk<\/span><span aria-hidden="true"[^>]*>▾<\/span><\/button>/);
   });
 });
 

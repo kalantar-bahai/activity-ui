@@ -18,3 +18,9 @@ export function nextActive(at: number, key: 'ArrowDown' | 'ArrowUp', count: numb
   if (count === 0) return 0;
   return key === 'ArrowDown' ? (at + 1) % count : (at - 1 + count) % count;
 }
+
+// Where the highlight starts when the list opens on a choice (#29): its row, else the first.
+export function indexOfValue(rows: FindOption[], value: string): number {
+  const at = rows.findIndex(r => r.value === value);
+  return at < 0 ? 0 : at;
+}

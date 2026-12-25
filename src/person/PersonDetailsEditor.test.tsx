@@ -80,7 +80,7 @@ describe('Add person, allowed only by neighborhood (Q201)', () => {
     create={{ cluster: 'Test Cluster', only: ['Birchfield', 'Alder Row'], startNucleus: 'Birchfield', require, onMade: () => {} }} />);
   test('this one chosen, required', () => {
     const html = render();
-    expect(html).toContain('<span id="person-neighborhood">Birchfield</span>');
+    expect(html).toMatch(/<button type="button" id="person-neighborhood"[^>]*aria-haspopup="listbox" aria-expanded="false"[^>]*><span[^>]*>Birchfield<\/span><span aria-hidden="true"[^>]*>▾<\/span><\/button>/);
     expect(html).toContain('Neighborhood *');
   });
   // Opened from no neighborhood, the whole list shows: theirs alone.
