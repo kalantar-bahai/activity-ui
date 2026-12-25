@@ -4,7 +4,7 @@ import { btn } from './shared';
 // "Contacts" in Edit details (stage 3): relationship, name, phone and email per contact, saved with the rest.
 // Kept in this app only; shown only to those who may edit them.
 
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
 const ERROR: React.CSSProperties = { fontSize: 13, color: '#c53030' };
 // Each row's relationship select, for focusing a row with an error.
 export const contactInputId = (firstId: string, i: number) => (i === 0 ? firstId : `${firstId}-${i + 1}`);

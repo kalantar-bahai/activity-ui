@@ -12,7 +12,7 @@ import { btn } from './shared';
 // suggestions sits in the flow under the box, not in a popover, so the dialog's scrolling never clips it.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
 const CHIP: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, padding: '4px 4px 4px 10px', borderRadius: 16, background: '#ebf8ff', color: '#2c5282', border: '1px solid #bee3f8' };
 const ROW: React.CSSProperties = { padding: '10px 12px', fontSize: 15, cursor: 'pointer', borderBottom: '1px solid #edf2f7' };
 

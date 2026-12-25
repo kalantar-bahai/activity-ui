@@ -17,7 +17,7 @@ import { btn } from './shared';
 // or session. A refused or failed quick fill types name and session. Saved with the form's Save, like contacts.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
 const COLUMN: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6 };
 const ROW: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center' };
 const MUTED: React.CSSProperties = { fontSize: 13, color: '#718096' };
@@ -110,7 +110,7 @@ export function EntriesField({ item, entry, disabled, note, ownAge, thisYear, re
       {readOnly ? (
         <div style={LABEL}>{item.name} <span style={{ fontWeight: 400, color: '#718096' }}>· {list.length}</span></div>
       ) : <button type="button" aria-expanded={open} aria-controls={`${id}-list`} aria-describedby={noteId} onClick={() => setOpen(o => !o)}
-        style={{ ...LABEL, background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
+        style={{ ...LABEL, fontSize: 16, minHeight: 44, background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
         <span aria-hidden style={{ fontSize: 11 }}>{open ? '▼' : '▶'}</span>{item.name}
         <span style={{ fontWeight: 400, color: '#718096' }}>· {list.length}</span>
       </button>}

@@ -174,3 +174,24 @@ describe('tutor mode (addsAsTutor)', () => {
     expect(html).not.toContain('person-where');
   });
 });
+
+// #11: every control in the person form is at least 44px high with a 16px font, as the search box is (#8).
+describe('touch targets in the Add person form', () => {
+  const template = (addsAsTutor: boolean) => ({ ...details, individual: { ...details.individual, id: '', inSrp: false }, homeNucleus: null, canMove: true, addsAsTutor }) as unknown as PersonDetails;
+  const html = (addsAsTutor: boolean) => renderToStaticMarkup(
+    <Editor nucleus={null} details={template(addsAsTutor)} inSrp={false} householdSize={0} addressBook={{ streets: [], buildings: [] }} onSaved={() => {}} onClose={() => {}}
+      create={{ cluster: 'Test Cluster', onMade: () => {} }} />);
+  // Every text box, drop-down and button; check boxes and radio buttons are drawn inside their own 44px labels.
+  const controls = (h: string) => (h.match(/<(?:input|select|button)\b[^>]*>/g) ?? []).filter(t => !/type="(?:radio|checkbox)"/.test(t));
+  for (const [who, tutor] of [['an editor', false], ['a tutor', true]] as const) {
+    test(`${who}: every control is 44px high and 16px`, () => {
+      const found = controls(html(tutor));
+      // First and family name, the Where or Neighborhood choice, Birthdate / Estimated age, Close, Cancel and Save, at least.
+      expect(found.length).toBeGreaterThan(8);
+      for (const tag of found) {
+        expect(tag, tag).toMatch(/min-height:(4[4-9]|[5-9]\d)px/);
+        expect(tag, tag).toMatch(/font-size:16px/);
+      }
+    });
+  }
+});

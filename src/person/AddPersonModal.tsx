@@ -101,7 +101,7 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
       <label htmlFor="add-person-cluster" style={{ fontSize: 13, fontWeight: 600, color: '#2d3748' }}>Cluster</label>
       {/* Another cluster has its own items and neighborhoods, so the form starts again: ask first. */}
       <select id="add-person-cluster" value={cluster} onChange={e => { if (discardOk('any')) setCluster(e.target.value); }}
-        style={{ fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%' }}>
+        style={{ fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', minHeight: 44, boxSizing: 'border-box' }}>
         {clusters.map(c => <option key={c} value={c}>{c}</option>)}
       </select>
     </div>

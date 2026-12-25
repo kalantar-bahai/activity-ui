@@ -29,8 +29,8 @@ const localToday = () => localTodayOn(new Date());
 // saved together in one call. Phone first: one column, the Save bar always in reach at the bottom.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
-const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
+const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 16, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer', minHeight: 44, boxSizing: 'border-box' };
 
 // Each form field and the PersonField its sending state is kept under.
 const SYNC_FIELD: Partial<Record<keyof FormErrors, PersonField>> = {
@@ -468,7 +468,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
                 onClick={() => { set('ageMode', mode); setErrors(e => ({ ...e, birthdate: undefined, estAge: undefined })); }}
                 style={{
                   ...btn(form.ageMode === mode ? '#3182ce' : 'white', form.ageMode === mode ? 'white' : '#4a5568', '#3182ce'),
-                  fontSize: 14, padding: '6px 10px', flex: '1 1 auto', lineHeight: 1.2,
+                  padding: '6px 10px', flex: '1 1 auto', lineHeight: 1.2,
                   borderRadius: i === 0 ? '6px 0 0 6px' : i === all.length - 1 ? '0 6px 6px 0' : 0,
                 }}>{text}</button>
             ))}
@@ -510,7 +510,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
               {suggestAddresses(addressBook, form.address).map(a => (
                 // mousedown: keep the input focused, so the tap lands before the list goes away.
                 <button key={a} type="button" disabled={saving} onMouseDown={ev => ev.preventDefault()} onClick={() => set('address', a)}
-                  style={{ ...btn('white', '#2b6cb0', '#bee3f8'), fontSize: 14, padding: '6px 10px' }}>{a}</button>
+                  style={{ ...btn('white', '#2b6cb0', '#bee3f8'), padding: '6px 10px' }}>{a}</button>
               ))}
             </div>
           )}
@@ -603,9 +603,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
         {failure && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{failure}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>
           <span role="status" style={{ fontSize: 13, color: '#2f855a', marginRight: 'auto' }}>{justSaved ? 'Saved.' : ''}</span>
-          <button type="button" disabled={saving} onClick={close} style={{ ...btn('white', '#4a5568', '#cbd5e0'), fontSize: 15, padding: '8px 14px' }}>Cancel</button>
+          <button type="button" disabled={saving} onClick={close} style={{ ...btn('white', '#4a5568', '#cbd5e0'), padding: '8px 14px' }}>Cancel</button>
           <button type="button" disabled={saving || !dirty || waitingChoices} onClick={save}
-            style={{ ...btn('#3182ce', 'white'), fontSize: 15, padding: '8px 18px', fontWeight: 600, opacity: saving || !dirty || waitingChoices ? 0.6 : 1 }}>
+            style={{ ...btn('#3182ce', 'white'), padding: '8px 18px', fontWeight: 600, opacity: saving || !dirty || waitingChoices ? 0.6 : 1 }}>
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
