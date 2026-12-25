@@ -16,6 +16,8 @@ export type ActivityRecord = {
   title?: string | null;
   // Each date's own precision (#36), when known; precision is the fallback for all. None: the date as it is.
   startPrecision?: DatePrecision | null; endPrecision?: DatePrecision | null; activityStartPrecision?: DatePrecision | null;
+  // They left while it goes on (#38): not current, no end date, the activity still open. Reads "· left".
+  left?: boolean;
 };
 
 export const FACILITATES_ICON = '🎓';
@@ -36,12 +38,15 @@ function completionNote(r: ActivityRecord): string | null {
 // The dates of an entry: "Sep 8, 2026 → now", "Sep 7, 2025 → Jun 30, 2026"; with no start date for the item but one for
 // the activity, "class started Jul 13, 2026" (group, study circle by type; owner's example, coordinator 2026-12-12); with
 // neither, "start date not recorded" (as under Also in SRP); and when it ended. Null with none.
+const LEFT = 'left';
 const ACTIVITY_NOUNS: Record<string, string> = { cc: 'class', jyg: 'group', sc: 'study circle' };
 function datesText(r: ActivityRecord): string | null {
-  if (!r.startDate && !r.endDate && !r.current) return null;
   const at = (d: string, p: DatePrecision | null | undefined) => formatActivityDate(d, p ?? r.precision ?? undefined);
   const start = (d: string) => at(d, r.startPrecision);
   const end = (d: string | null) => formatActivityDate(d, r.endPrecision ?? r.precision ?? undefined);
+  // Left an activity still going (#38): when they started, and that they left; it hasn't ended.
+  if (r.left && !r.current && !r.endDate) return `${r.startDate ? start(r.startDate) : NO_START_DATE} · ${LEFT}`;
+  if (!r.startDate && !r.endDate && !r.current) return null;
   // current null: not known whether it goes on (what a check finds): it started, and ended when it did.
   if (r.current === null && r.startDate && !r.endDate) return `started ${start(r.startDate)}`;
   if (!r.startDate) {

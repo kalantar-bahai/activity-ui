@@ -108,3 +108,13 @@ test('each date by its own precision; none: as before', () => {
   expect(activityLines([act({ studyItem: 'Grade 1', startDate: null, activityStartDate: '2026-07-01', activityStartPrecision: 'MONTH' })])[0].detail)
     .toBe('Grade 1 · group started Jul 2026');
 });
+
+// #38 (tutor-tracker #80): someone who left a circle still going reads "· left", not as if it ended on an unknown date.
+test('left an open circle: "<start> · left"; an ended record with no end keeps "date not recorded"', () => {
+  const d = (over: Partial<ActivityRecord>) => activityLines([act({ studyItem: 'Book 1', startDate: '2026-09-05', endDate: null, current: false, ...over })])[0].detail;
+  expect(d({ left: true })).toBe('Book 1 · Sep 5, 2026 · left');
+  expect(d({ left: true, startDate: null })).toBe('Book 1 · start date not recorded · left');
+  expect(d({})).toBe('Book 1 · Sep 5, 2026 → date not recorded');
+  expect(d({ left: true, endDate: '2026-10-01' })).toBe('Book 1 · Sep 5, 2026 → Oct 1, 2026');
+  expect(d({ left: true, current: true })).toBe('Book 1 · Sep 5, 2026 → now');
+});
