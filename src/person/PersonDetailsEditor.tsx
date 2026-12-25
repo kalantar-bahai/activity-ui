@@ -104,7 +104,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     if (el instanceof HTMLElement && el.closest('[aria-labelledby="person-edit-title"]')) el.scrollIntoView({ block: 'nearest' });
   }, [areaHeight]);
   const [baseline, setBaseline] = useState(() => toForm(details));
-  const [form, setForm] = useState(() => (create?.start ? { ...baseline, ...create.start } : baseline));
+  // The form as it opened: Add person's has the name typed in the search already in it, which is no change to ask about (#11).
+  const [startForm] = useState(() => (create?.start ? { ...baseline, ...create.start } : baseline));
+  const [form, setForm] = useState(startForm);
   const [errors, setErrors] = useState<FormErrors>({});
   // Each contact row's problem, by index (validateContacts).
   const [contactErrors, setContactErrors] = useState<Record<number, string>>({});
@@ -233,10 +235,13 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     return () => { live = false; clearTimeout(t); };
   }, [ask, typed, details.individual.id, askCluster, client]);
   const dirty = hasChanges(baseline, form, localToday(), sendBirth) || moving;
+  // What closing would lose: not the starting neighborhood or name Add person opened with.
+  const atStart = Boolean(create) && !tutor && chosen !== null && chosen === (create?.startNucleus ?? null);
+  const lost = hasChanges(startForm, form, localToday(), sendBirth) || (moving && !atStart);
   // Add person: tell the caller what has been entered (a Cluster change or "Already here?" asks before dropping it).
-  const beyondName = Boolean(create) && (hasChanges(baseline, { ...form, firstName: baseline.firstName, familyName: baseline.familyName }, localToday()) || moving);
+  const beyondName = Boolean(create) && (hasChanges(baseline, { ...form, firstName: baseline.firstName, familyName: baseline.familyName }, localToday()) || (moving && !atStart));
   const onEntered = create?.onEntered;
-  useEffect(() => { onEntered?.({ any: dirty, beyondName }); }, [onEntered, dirty, beyondName]);
+  useEffect(() => { onEntered?.({ any: lost, beyondName }); }, [onEntered, lost, beyondName]);
   useEffect(() => {
     if (saving || !focusAfterSave.current) return;
     document.getElementById(focusAfterSave.current)?.focus();
@@ -286,7 +291,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     }
     // After an unconfirmed save, the re-read says whether the move went through.
     const stillMoving = confirmed ? canMove && neighborhoodChoice(chosen, confirmedHome).moveTo !== null : moving;
-    if ((askToDiscard(baseline, form, confirmed) || stillMoving) && !window.confirm('Discard your changes?')) return;
+    if ((askToDiscard(baseline, form, confirmed, startForm) || (stillMoving && !atStart)) && !window.confirm('Discard your changes?')) return;
     onClose();
     if (movedHere.current || (confirmed && chosen !== null && chosen === confirmedHome)) onMoved?.();
   }

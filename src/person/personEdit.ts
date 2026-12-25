@@ -238,8 +238,9 @@ export function validateContacts(rows: ContactRow[]): Record<number, string> {
 // Whether closing asks "Discard your changes?". After a save that couldn't be confirmed, `confirmed` is the form
 // read back from the server: when it already holds what was typed, the save went through and there's nothing to
 // lose (#173).
-export function askToDiscard(baseline: PersonForm, form: PersonForm, confirmed: PersonForm | null): boolean {
-  return hasChanges(confirmed ?? baseline, form);
+// opened: Add person's form as it opened, with the name already typed elsewhere; only a change from that is a change (#11).
+export function askToDiscard(baseline: PersonForm, form: PersonForm, confirmed: PersonForm | null, opened: PersonForm = baseline): boolean {
+  return hasChanges(confirmed ?? opened, form);
 }
 
 // For someone whose whole name was typed into the first-name field: first = all but the last word.
