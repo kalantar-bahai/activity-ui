@@ -38,3 +38,16 @@ describe('FlowScreen', () => {
     expect(() => renderToStaticMarkup(<FlowScreen title="t" onBack={() => {}}>x</FlowScreen>)).toThrow(/ActivityUiProvider/);
   });
 });
+
+// #21: a flow with a secondary action and Cancel (Complete's last step) draws both, Cancel last.
+describe('FlowScreen cancel', () => {
+  const render = (el: React.ReactNode) => renderToStaticMarkup(<ActivityUiProvider value={testUi()}>{el}</ActivityUiProvider>);
+  test('primary, then the secondary, then Cancel', () => {
+    const html = render(<FlowScreen title="T" onBack={() => {}} primary={{ label: 'Save', onClick: () => {} }}
+      secondary={{ label: 'The class ends instead', onClick: () => {} }} cancel={{ onClick: () => {}, disabled: true }}>x</FlowScreen>);
+    expect(html).toMatch(/>Save<\/button><button[^>]*>The class ends instead<\/button><button[^>]*disabled=""[^>]*>Cancel<\/button>/);
+  });
+  test('no Cancel unless asked', () => {
+    expect(render(<FlowScreen title="T" onBack={() => {}}>x</FlowScreen>)).not.toContain('Cancel');
+  });
+});
