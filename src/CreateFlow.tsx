@@ -6,6 +6,7 @@ import { useActivityUi } from './context';
 import { formatDate, localToday } from './dates';
 import { DateField } from './DateField';
 import FlowScreen, { leaveGuard } from './FlowScreen';
+import { RemoveButton } from './RemoveButton';
 import { ActivityPersonSearch } from './PersonSearch';
 import { areaChoiceBody, ownerBody, ownerName } from './owner';
 import { FindPicker } from './FindPicker';
@@ -31,8 +32,7 @@ export function PickPeople({ owner, people, setPeople, what, allowNew }: { allow
       {people.map(p => (
         <div key={p.id} style={{ ...ROW, justifyContent: 'space-between' }}>
           <span><PersonName name={p.name} inSrp={p.inSrp} archived={p.archived} possibleMatch={p.possibleMatch} /></span>
-          <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPeople(people.filter(x => x.id !== p.id))}
-            style={{ width: 36, height: 36, borderRadius: 18, border: '1px solid #cbd5e0', background: 'white', fontSize: 20, cursor: 'pointer' }}>−</button>
+          <RemoveButton label={`Remove ${p.name}`} onClick={() => setPeople(people.filter(x => x.id !== p.id))} />
         </div>
       ))}
       <ActivityPersonSearch owner={owner} allowNew={allowNew}

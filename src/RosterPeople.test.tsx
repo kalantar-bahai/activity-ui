@@ -50,3 +50,9 @@ describe('AddPersonScreen', () => {
       onAdd={async () => null} onCancel={() => {}} busy={false} allowNew={false} />)).toContain('data-title="Add a participant"');
   });
 });
+
+// #22: the roster's − is the shared RemoveButton, 44px to tap.
+test("RosterPeople's − is RemoveButton", () => {
+  const html = render(<RosterPeople roster={roster([person('Ada')])} onRemove={() => {}} />);
+  expect(html).toMatch(/<button[^>]*style="[^"]*width:44px;height:44px[^>]*aria-label="Remove Ada Example \(no longer attending\)"[^>]*><span aria-hidden="true"[^>]*>−<\/span>/);
+});
