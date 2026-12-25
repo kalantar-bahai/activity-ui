@@ -3,12 +3,10 @@
 import type { CSSProperties } from 'react';
 import { useActivityUi } from './context';
 import { othersLines, personName, removeLabel } from './roster';
+import { RemoveButton } from './RemoveButton';
 import type { ActivityTypeCode, Roster } from './types';
 
 const MUTED: CSSProperties = { fontSize: 13, color: '#718096' };
-const ROUND: CSSProperties = {
-  width: 36, height: 36, minWidth: 36, borderRadius: 18, border: '1px solid #cbd5e0', background: 'white', color: '#4a5568', fontSize: 20, lineHeight: '20px', cursor: 'pointer',
-};
 
 // Who may be taken off: cluster-notebook's canRemove (cn #626), for someone with a record here. Confirmed with
 // cluster-notebook 2026-12-24: true wherever the caller may remove that person now (an editor: everyone on an open
@@ -35,7 +33,7 @@ export function RosterPeople({ roster, marks = false, onRemove, role = 'particip
           <div key={p.individualId ?? `srp-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove ? 44 : undefined }}>
             <span><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />{mark}</span>
             {onRemove && removable(p) && (
-              <button type="button" style={ROUND} aria-label={label} title={label} onClick={() => onRemove(p.individualId!)}>−</button>
+              <RemoveButton label={label} onClick={() => onRemove(p.individualId!)} />
             )}
           </div>
         );
