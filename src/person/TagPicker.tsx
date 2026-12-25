@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { ItemEntry, PersonItem } from './personEdit';
 import { foldText, matchingOption, newOptionProblem, suggestOptions } from './tagOptions';
-import { btn } from './shared';
+import { formBtn } from './shared';
 
 // A multi-choice item shown as TAGS (#234, owner 2026-12-02: the list for ethnicity or language will never be complete).
 // The chosen options are chips with ✕. Typing suggests options; picking one adds it. When nothing has that name,
@@ -59,7 +59,7 @@ export function TagPicker({ item, entry, disabled, inputId, describedBy, onChang
     <span key={`${isNew ? 'new' : 'key'}-${text}`} style={CHIP}>
       {text}{isNew && <span style={{ fontSize: 12, color: '#718096' }}> (new)</span>}
       <button type="button" disabled={disabled} aria-label={`Remove ${text}`} onClick={remove}
-        style={{ ...btn('transparent', '#2c5282'), border: 'none', padding: '2px 8px', minWidth: 32 }}>✕</button>
+        style={{ ...formBtn('transparent', '#2c5282'), border: 'none', padding: '2px 8px', minWidth: 32 }}>✕</button>
     </span>
   );
 

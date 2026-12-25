@@ -1,5 +1,5 @@
 import { CONTACT_NAME_MAX, CONTACT_VALUE_MAX, RELATIONSHIP_LABELS, emptyContact, type ContactRow, type Relationship } from './personEdit';
-import { btn } from './shared';
+import { formBtn } from './shared';
 
 // "Contacts" in Edit details (stage 3): relationship, name, phone and email per contact, saved with the rest.
 // Kept in this app only; shown only to those who may edit them.
@@ -35,7 +35,7 @@ export function ContactsField({ rows, rowErrors, firstId, disabled, onChange }: 
                 {(Object.keys(RELATIONSHIP_LABELS) as Relationship[]).map(r => <option key={r} value={r}>{RELATIONSHIP_LABELS[r]}</option>)}
               </select>
               <button type="button" disabled={disabled} aria-label={`Remove contact ${n}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                style={{ ...btn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
+                style={{ ...formBtn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
             </div>
             <input {...a11y} aria-label={`Contact ${n} name`} placeholder="Name" value={c.name} maxLength={CONTACT_NAME_MAX} disabled={disabled} autoComplete="off"
               style={INPUT} onChange={ev => update(i, { name: ev.target.value })} />
@@ -48,7 +48,7 @@ export function ContactsField({ rows, rowErrors, firstId, disabled, onChange }: 
         );
       })}
       <button type="button" id={rows.length === 0 ? firstId : undefined} disabled={disabled} onClick={() => onChange([...rows, emptyContact()])}
-        style={{ ...btn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>+ Add contact</button>
+        style={{ ...formBtn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>+ Add contact</button>
     </>
   );
 }

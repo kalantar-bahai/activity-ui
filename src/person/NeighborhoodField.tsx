@@ -1,5 +1,5 @@
 import { KeepRoles } from './KeepRoles';
-import { btn } from './shared';
+import { formBtn } from './shared';
 import { localityValue } from './addPerson';
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
@@ -25,7 +25,7 @@ export function NeighborhoodField({ name, value, current, here = null, choices, 
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label htmlFor="person-neighborhood" style={LABEL}>Neighborhood{required && ' *'}</label>
       {suggestion && suggestion !== value && options.includes(suggestion) && (
-        <button type="button" disabled={disabled} onClick={() => onChoose(suggestion)} style={{ ...btn('white', '#2b6cb0', '#bee3f8'), alignSelf: 'flex-start' }}>Use {suggestion}</button>
+        <button type="button" disabled={disabled} onClick={() => onChoose(suggestion)} style={{ ...formBtn('white', '#2b6cb0', '#bee3f8'), alignSelf: 'flex-start' }}>Use {suggestion}</button>
       )}
       <select id="person-neighborhood" value={value} disabled={disabled} onChange={ev => onChoose(ev.target.value)} style={INPUT}>
         {!current && <option value="">Choose…</option>}
