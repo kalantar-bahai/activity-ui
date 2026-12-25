@@ -33,7 +33,7 @@ function foundLines(e: SrpActivityEntry, n: number, now: Date): HistoryLine[] {
   }
   return e.items.map((i, k) => {
     const r: ActivityRecord = { ...base, role: i.role, studyItem: i.title, startDate: i.startDate, endDate: i.completedDate,
-      completed: i.completed === true, current: null, personCompleted: i.completed };
+      completed: i.completed === true, current: null, personCompleted: i.completed, endPrecision: i.completedDatePrecision };
     return { line: recordLine(r, `found:${n}:${k}`), note, activityId: e.activityId, current: false, sort: i.completedDate ?? i.startDate };
   });
 }
@@ -41,7 +41,7 @@ function foundLines(e: SrpActivityEntry, n: number, now: Date): HistoryLine[] {
 function bookLine(b: SrpBookRecord, n: number): HistoryLine {
   const facilitator = b.role === 'facilitator';
   const type = ACTIVITY_TYPE_NAMES[BOOK_TYPES[b.activityType] ?? b.activityType] ?? b.activityType;
-  const when = b.completed ? (b.completedDate ? `${HISTORY_WORDS.completed} ${formatActivityDate(b.completedDate, 'MONTH')}` : HISTORY_WORDS.completed)
+  const when = b.completed ? (b.completedDate ? `${HISTORY_WORDS.completed} ${formatActivityDate(b.completedDate, b.completedDatePrecision === 'YEAR' ? 'YEAR' : 'MONTH')}` : HISTORY_WORDS.completed)
     : HISTORY_WORDS.notCompleted;
   return {
     line: {

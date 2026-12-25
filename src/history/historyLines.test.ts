@@ -95,3 +95,11 @@ describe('historyStatus: the one line under the list, no SRP in it', () => {
     expect(words.join(' ')).not.toMatch(/SRP/);
   });
 });
+
+// na #606: the check's completion dates by their precision; a book's stays a month unless only the year is known.
+test("the check's completedDatePrecision", () => {
+  const items = [{ title: 'Grade 1', role: 'PARTICIPANT' as const, completed: true, startDate: '2022-09-04', completedDate: '2023-01-01', completedDatePrecision: 'MONTH' as const }];
+  expect(historyLines([], done(check({ entries: [entry({ items })] })), now)[0].line.detail).toBe('Grade 1 · Sep 4, 2022 → Jan 2023 (completed)');
+  expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'YEAR' })] })), now)[0].line.detail).toContain('completed 2021');
+  expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'DAY' })] })), now)[0].line.detail).toContain('completed May 2021');
+});
