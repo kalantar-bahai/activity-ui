@@ -30,10 +30,13 @@ describe('FindPicker', () => {
     // The home result rows' look: a white card, a thin border, rounded.
     expect(h).toMatch(/role="option"[^>]*style="[^"]*border:1px solid #e2e8f0;border-radius:8px/);
   });
-  test('a choice made: the box shows it with ✕ to clear, and no list', () => {
+  // #29 (owner): a choice is one full-width control with ▾; tapping it opens the search and the list. No ✕.
+  test('a choice made: one control showing it, with ▾, and no list', () => {
     const h = html({ value: 'locality:l1' });
-    expect(h).toContain('Sampleton');
-    expect(h).toContain('aria-label="Clear Where"');
+    expect(h).toMatch(/<button type="button" id="where"[^>]*aria-haspopup="listbox" aria-expanded="false"[^>]*><span[^>]*>Sampleton<\/span><span aria-hidden="true"[^>]*>▾<\/span><\/button>/);
+    expect(h).toMatch(/<button[^>]*style="[^"]*width:100%[^"]*min-height:44px/);
+    expect(h).not.toContain('Clear');
+    expect(h).not.toContain('✕');
     expect(h).not.toContain('role="listbox"');
     expect(h).not.toContain('placeholder="Search…"');
   });

@@ -38,11 +38,10 @@ describe('CreateFlow, step 1', () => {
     expect(html).not.toContain('<select');
   });
   // #13: on a locality Area, its locality is where it goes unless one of its nuclei is chosen; the box shows it.
-  test("a locality Area's page shows its locality chosen, with ✕ to choose a nucleus instead", () => {
+  test("a locality Area's page shows its locality chosen; tapping it offers the nuclei instead", () => {
     const html = render(<CreateFlow owner={{ nucleus: 'North Side' }} code="cc" singular="Children's class" send={async () => null} onClose={() => {}} allowNew={false}
       area={{ nuclei: ['Alder'], localityName: 'Sampleton', localities: null }} />);
-    expect(html).toMatch(/<span id="new-activity-where">Sampleton<\/span>/);
-    expect(html).toContain('aria-label="Clear Where"');
+    expect(html).toMatch(/<button type="button" id="new-activity-where"[^>]*aria-haspopup="listbox" aria-expanded="false"[^>]*><span[^>]*>Sampleton<\/span><span aria-hidden="true"[^>]*>▾<\/span><\/button>/);
   });
   test('the book is found by typing too: a box that says Loading… until the books come', () => {
     const html = render(<CreateFlow owner={{ nucleus: 'N' }} code="sc" singular="Study circle" send={async () => null} onClose={() => {}} allowNew={false} />);
