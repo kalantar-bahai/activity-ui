@@ -8,7 +8,7 @@ import { ENTRY_YEAR_MAX, ENTRY_YEAR_MIN, draftEntry, emptyDraft, entryText, name
 import { AGE_LABELS } from './people';
 import { type FieldNote, type ItemEntry, type PersonItem } from './personEdit';
 import { Note } from './FieldNote';
-import { btn } from './shared';
+import { formBtn } from './shared';
 
 // An item of entries by year in Edit details (Summer of Service, cluster-notebook #206): a collapsible list, newest year
 // first, as year · program · name · session · age category. Adding (owner, 2026-12-02: "providing a way to fill in easily
@@ -17,7 +17,7 @@ import { btn } from './shared';
 // or session. A refused or failed quick fill types name and session. Saved with the form's Save, like contacts.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
 const COLUMN: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6 };
 const ROW: React.CSSProperties = { display: 'flex', gap: 6, alignItems: 'center' };
 const MUTED: React.CSSProperties = { fontSize: 13, color: '#718096' };
@@ -100,7 +100,7 @@ export function EntriesField({ item, entry, disabled, note, ownAge, thisYear, re
         autoComplete="off" style={INPUT} onChange={ev => onType(ev.target.value)} />
       {quick && (
         <button type="button" disabled={disabled} onClick={() => (key === 'year' ? changeYear(String(thisYear), false) : setDraft({ [key]: '' }, { [key]: false }))}
-          style={{ ...btn('white', '#3182ce', '#bee3f8'), whiteSpace: 'nowrap' }}>List</button>
+          style={{ ...formBtn('white', '#3182ce', '#bee3f8'), whiteSpace: 'nowrap' }}>List</button>
       )}
     </div>
   );
@@ -110,7 +110,7 @@ export function EntriesField({ item, entry, disabled, note, ownAge, thisYear, re
       {readOnly ? (
         <div style={LABEL}>{item.name} <span style={{ fontWeight: 400, color: '#718096' }}>· {list.length}</span></div>
       ) : <button type="button" aria-expanded={open} aria-controls={`${id}-list`} aria-describedby={noteId} onClick={() => setOpen(o => !o)}
-        style={{ ...LABEL, background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
+        style={{ ...LABEL, fontSize: 16, minHeight: 44, background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
         <span aria-hidden style={{ fontSize: 11 }}>{open ? '▼' : '▶'}</span>{item.name}
         <span style={{ fontWeight: 400, color: '#718096' }}>· {list.length}</span>
       </button>}
@@ -125,14 +125,14 @@ export function EntriesField({ item, entry, disabled, note, ownAge, thisYear, re
                 <span style={{ flexGrow: 1, fontSize: 15, color: '#2d3748', overflowWrap: 'anywhere' }}>{text}</span>
                 {entry && (
                   <button type="button" disabled={disabled} aria-label={`Remove ${text}`} onClick={() => setList(list.filter((_, j) => j !== i))}
-                    style={{ ...btn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
+                    style={{ ...formBtn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
                 )}
               </div>
             );
           })}
 
           {entry && !adding && (
-            <button type="button" disabled={disabled} onClick={startAdding} style={{ ...btn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>+ Add entry</button>
+            <button type="button" disabled={disabled} onClick={startAdding} style={{ ...formBtn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>+ Add entry</button>
           )}
 
           {entry && adding && draft && (
@@ -194,8 +194,8 @@ export function EntriesField({ item, entry, disabled, note, ownAge, thisYear, re
               {adding.error && <div role="alert" style={ERROR}>{adding.error}</div>}
               <div style={{ ...ROW, flexWrap: 'wrap' }}>
                 <button type="button" disabled={disabled || !draft.program} onClick={add}
-                  style={{ ...btn('#3182ce', 'white'), opacity: disabled || !draft.program ? 0.6 : 1 }}>Add</button>
-                <button type="button" disabled={disabled} onClick={() => setAdding(null)} style={btn('white', '#4a5568', '#cbd5e0')}>Cancel</button>
+                  style={{ ...formBtn('#3182ce', 'white'), opacity: disabled || !draft.program ? 0.6 : 1 }}>Add</button>
+                <button type="button" disabled={disabled} onClick={() => setAdding(null)} style={formBtn('white', '#4a5568', '#cbd5e0')}>Cancel</button>
               </div>
             </div>
           )}

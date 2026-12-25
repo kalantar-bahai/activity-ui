@@ -1,4 +1,4 @@
-import { btn } from './shared';
+import { formBtn } from './shared';
 
 // The id of a list row's input in Edit details: the first row keeps the field's own id (focused for the field's errors).
 export const rowInputId = (key: string, i: number) => (i === 0 ? `person-edit-${key}` : `person-edit-${key}-${i}`);
@@ -24,14 +24,14 @@ export function ListField({ name, type, label, values, disabled, addLabel, remov
                 {...(wrong ? { 'aria-invalid': true, 'aria-describedby': noteId } : {})}
                 onChange={ev => onChange(values.map((x, j) => (j === i ? ev.target.value : x)))} />
               <button type="button" disabled={disabled} aria-label={`${removeLabel} ${i + 1}`} onClick={() => onChange(values.filter((_, j) => j !== i))}
-                style={{ ...btn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
+                style={{ ...formBtn('white', '#4a5568', '#cbd5e0'), minWidth: 40 }}>✕</button>
             </div>
             {wrong && <div id={noteId} style={{ fontSize: 13, color: '#c53030' }}>{bad.error}</div>}
           </div>
         );
       })}
       <button type="button" disabled={disabled} onClick={() => onChange([...values, ''])}
-        style={{ ...btn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>{addLabel}</button>
+        style={{ ...formBtn('white', '#3182ce', '#bee3f8'), alignSelf: 'flex-start' }}>{addLabel}</button>
     </>
   );
 }

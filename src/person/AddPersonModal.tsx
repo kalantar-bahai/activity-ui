@@ -7,7 +7,7 @@ import type { FoundPerson, OwnerShown } from '../types';
 import { findMatches } from './matches';
 import type { Match, PersonDetails } from './types';
 import Modal from './Modal';
-import { btn } from './shared';
+import { formBtn } from './shared';
 import { splitStartName } from './addPerson';
 import { PersonDetailsEditor } from './PersonDetailsEditor';
 import { askHowKnown, once } from './howKnown';
@@ -101,7 +101,7 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
       <label htmlFor="add-person-cluster" style={{ fontSize: 13, fontWeight: 600, color: '#2d3748' }}>Cluster</label>
       {/* Another cluster has its own items and neighborhoods, so the form starts again: ask first. */}
       <select id="add-person-cluster" value={cluster} onChange={e => { if (discardOk('any')) setCluster(e.target.value); }}
-        style={{ fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%' }}>
+        style={{ fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', minHeight: 44, boxSizing: 'border-box' }}>
         {clusters.map(c => <option key={c} value={c}>{c}</option>)}
       </select>
     </div>
@@ -112,7 +112,7 @@ export function AddPerson({ clusters, only = null, startName = '', startNucleus 
       <Modal portal onBackdropClick={onClose} onEscape={onClose} role="dialog" aria-modal="true" aria-label="Add person"
         style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 420, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="alert" style={{ fontSize: 14, color: '#c53030' }}>{form.error}</div>
-        <button type="button" autoFocus onClick={onClose} style={{ ...btn('white', '#4a5568', '#cbd5e0'), alignSelf: 'flex-end' }}>Close</button>
+        <button type="button" autoFocus onClick={onClose} style={{ ...formBtn('white', '#4a5568', '#cbd5e0'), alignSelf: 'flex-end' }}>Close</button>
       </Modal>
     );
   }

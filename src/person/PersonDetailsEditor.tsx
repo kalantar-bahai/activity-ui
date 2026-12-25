@@ -14,10 +14,10 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
-import { holdSave, keepStart, localityValue, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
+import { holdSave, keepStart, localityValue, placeError, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
-import { btn } from './shared';
+import { formBtn } from './shared';
 import { ListField, rowInputId } from './ListField';
 import { ContactsField, contactInputId } from './ContactsField';
 import { suggestAddresses } from './addressSuggest';
@@ -29,8 +29,8 @@ const localToday = () => localTodayOn(new Date());
 // saved together in one call. Phone first: one column, the Save bar always in reach at the bottom.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
-const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
+const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 16, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer', minHeight: 44, boxSizing: 'border-box' };
 
 // Each form field and the PersonField its sending state is kept under.
 const SYNC_FIELD: Partial<Record<keyof FormErrors, PersonField>> = {
@@ -104,7 +104,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     if (el instanceof HTMLElement && el.closest('[aria-labelledby="person-edit-title"]')) el.scrollIntoView({ block: 'nearest' });
   }, [areaHeight]);
   const [baseline, setBaseline] = useState(() => toForm(details));
-  const [form, setForm] = useState(() => (create?.start ? { ...baseline, ...create.start } : baseline));
+  // The form as it opened: Add person's has the name typed in the search already in it, which is no change to ask about (#11).
+  const [startForm] = useState(() => (create?.start ? { ...baseline, ...create.start } : baseline));
+  const [form, setForm] = useState(startForm);
   const [errors, setErrors] = useState<FormErrors>({});
   // Each contact row's problem, by index (validateContacts).
   const [contactErrors, setContactErrors] = useState<Record<number, string>>({});
@@ -233,10 +235,13 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     return () => { live = false; clearTimeout(t); };
   }, [ask, typed, details.individual.id, askCluster, client]);
   const dirty = hasChanges(baseline, form, localToday(), sendBirth) || moving;
+  // What closing would lose: not the starting neighborhood or name Add person opened with.
+  const atStart = Boolean(create) && !tutor && chosen !== null && chosen === (create?.startNucleus ?? null);
+  const lost = hasChanges(startForm, form, localToday(), sendBirth) || (moving && !atStart);
   // Add person: tell the caller what has been entered (a Cluster change or "Already here?" asks before dropping it).
-  const beyondName = Boolean(create) && (hasChanges(baseline, { ...form, firstName: baseline.firstName, familyName: baseline.familyName }, localToday()) || moving);
+  const beyondName = Boolean(create) && (hasChanges(baseline, { ...form, firstName: baseline.firstName, familyName: baseline.familyName }, localToday()) || (moving && !atStart));
   const onEntered = create?.onEntered;
-  useEffect(() => { onEntered?.({ any: dirty, beyondName }); }, [onEntered, dirty, beyondName]);
+  useEffect(() => { onEntered?.({ any: lost, beyondName }); }, [onEntered, lost, beyondName]);
   useEffect(() => {
     if (saving || !focusAfterSave.current) return;
     document.getElementById(focusAfterSave.current)?.focus();
@@ -286,7 +291,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
     }
     // After an unconfirmed save, the re-read says whether the move went through.
     const stillMoving = confirmed ? canMove && neighborhoodChoice(chosen, confirmedHome).moveTo !== null : moving;
-    if ((askToDiscard(baseline, form, confirmed) || stillMoving) && !window.confirm('Discard your changes?')) return;
+    if ((askToDiscard(baseline, form, confirmed, startForm) || (stillMoving && !atStart)) && !window.confirm('Discard your changes?')) return;
     onClose();
     if (movedHere.current || (confirmed && chosen !== null && chosen === confirmedHome)) onMoved?.();
   }
@@ -301,7 +306,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
       const miss = srpMissing(form, placeValue);
       if (miss.sex) found.sex ??= miss.sex;
       if (miss.age) found[AGE_FIELD[form.ageMode]] ??= miss.age;
-      setHoodError(miss.neighborhood ?? '');
+      setHoodError(placeError(miss.neighborhood, tutor));
       if (miss.neighborhood && Object.keys(found).length === 0) return;
     } else if (needs?.length) {
       // Add to SRP: only what SRP said is missing.
@@ -314,7 +319,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
       if (hoodMiss && Object.keys(found).length === 0) return;
     } else if (tutor || (only && !create?.placeOptional)) {
       // A place is required (Q201): one of their neighborhoods.
-      const miss = srpMissing(form, placeValue).neighborhood ?? '';
+      const miss = placeError(srpMissing(form, placeValue).neighborhood, tutor);
       setHoodError(miss);
       if (miss && Object.keys(found).length === 0) return;
     }
@@ -406,9 +411,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
             style={{ fontWeight: 700, fontSize: 17, outline: 'none' }}>{create ? 'Add person' : individualDisplayName(saved.individual)}</div>
         </div>
         {viewing && saved.canEdit && (
-          <button type="button" onClick={() => setViewing(false)} style={{ ...btn('#3182ce', 'white'), fontWeight: 600 }}>Edit</button>
+          <button type="button" onClick={() => setViewing(false)} style={{ ...formBtn('#3182ce', 'white'), fontWeight: 600 }}>Edit</button>
         )}
-        <button type="button" disabled={saving} onClick={close} style={btn('white', '#4a5568', '#cbd5e0')}>Close</button>
+        <button type="button" disabled={saving} onClick={close} style={formBtn('white', '#4a5568', '#cbd5e0')}>Close</button>
       </div>
 
       {/* Inspect (viewing): each field below shows its value as text (Shown), in the same place; empty ones aren't shown. */}
@@ -424,7 +429,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
             onChange={ev => set('firstName', ev.target.value)} />
           <Note id={noteId('firstName')} error={errorFor('firstName')} note={noteFor('firstName')} />
           {split && (
-            <button type="button" disabled={saving} style={{ ...btn('white', '#3182ce', 'white'), alignSelf: 'flex-start', padding: 0 }}
+            <button type="button" disabled={saving} style={{ ...formBtn('white', '#3182ce', 'white'), alignSelf: 'flex-start', padding: 0 }}
               onClick={() => { set('firstName', split.firstName); set('familyName', split.familyName); }}>
               Split into first and family name
             </button>
@@ -467,8 +472,8 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
               <button key={mode} type="button" disabled={saving} aria-pressed={form.ageMode === mode}
                 onClick={() => { set('ageMode', mode); setErrors(e => ({ ...e, birthdate: undefined, estAge: undefined })); }}
                 style={{
-                  ...btn(form.ageMode === mode ? '#3182ce' : 'white', form.ageMode === mode ? 'white' : '#4a5568', '#3182ce'),
-                  fontSize: 14, padding: '6px 10px', flex: '1 1 auto', lineHeight: 1.2,
+                  ...formBtn(form.ageMode === mode ? '#3182ce' : 'white', form.ageMode === mode ? 'white' : '#4a5568', '#3182ce'),
+                  padding: '6px 10px', flex: '1 1 auto', lineHeight: 1.2,
                   borderRadius: i === 0 ? '6px 0 0 6px' : i === all.length - 1 ? '0 6px 6px 0' : 0,
                 }}>{text}</button>
             ))}
@@ -510,7 +515,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
               {suggestAddresses(addressBook, form.address).map(a => (
                 // mousedown: keep the input focused, so the tap lands before the list goes away.
                 <button key={a} type="button" disabled={saving} onMouseDown={ev => ev.preventDefault()} onClick={() => set('address', a)}
-                  style={{ ...btn('white', '#2b6cb0', '#bee3f8'), fontSize: 14, padding: '6px 10px' }}>{a}</button>
+                  style={{ ...formBtn('white', '#2b6cb0', '#bee3f8'), padding: '6px 10px' }}>{a}</button>
               ))}
             </div>
           )}
@@ -603,9 +608,9 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
         {failure && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{failure}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>
           <span role="status" style={{ fontSize: 13, color: '#2f855a', marginRight: 'auto' }}>{justSaved ? 'Saved.' : ''}</span>
-          <button type="button" disabled={saving} onClick={close} style={{ ...btn('white', '#4a5568', '#cbd5e0'), fontSize: 15, padding: '8px 14px' }}>Cancel</button>
+          <button type="button" disabled={saving} onClick={close} style={{ ...formBtn('white', '#4a5568', '#cbd5e0'), padding: '8px 14px' }}>Cancel</button>
           <button type="button" disabled={saving || !dirty || waitingChoices} onClick={save}
-            style={{ ...btn('#3182ce', 'white'), fontSize: 15, padding: '8px 18px', fontWeight: 600, opacity: saving || !dirty || waitingChoices ? 0.6 : 1 }}>
+            style={{ ...formBtn('#3182ce', 'white'), padding: '8px 18px', fontWeight: 600, opacity: saving || !dirty || waitingChoices ? 0.6 : 1 }}>
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>

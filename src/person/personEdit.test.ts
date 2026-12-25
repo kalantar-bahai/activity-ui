@@ -363,6 +363,19 @@ describe('askToDiscard (#173)', () => {
   });
 });
 
+// #11: Add person opened with the name already typed is untouched until something changes from that.
+describe('askToDiscard against the opened state (#11)', () => {
+  const blank = form({ firstName: '', familyName: '', address: '', phones: [], emails: [], sex: '', birthdate: '' });
+  const opened = { ...blank, firstName: 'Ada', familyName: 'Example' };
+  it('the name it was opened with is no change; any other edit is', () => {
+    expect(askToDiscard(blank, opened, null, opened)).toBe(false);
+    expect(askToDiscard(blank, opened, null)).toBe(true);
+    expect(askToDiscard(blank, { ...opened, familyName: 'Exemplar' }, null, opened)).toBe(true);
+    expect(askToDiscard(blank, { ...opened, address: '4 Elm St' }, null, opened)).toBe(true);
+    expect(askToDiscard(blank, { ...opened, firstName: '' }, null, opened)).toBe(true);
+  });
+});
+
 // Comment items (stage 2a, cluster-notebook #177). Made-up definitions.
 const item = (over: Partial<PersonItem> = {}): PersonItem => ({
   definitionId: 'd1', name: 'School', kind: 'VALUE', value: null, values: [], options: [], canEdit: true, ...over,

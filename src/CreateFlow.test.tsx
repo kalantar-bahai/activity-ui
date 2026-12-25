@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreateFlow } from './CreateFlow';
+import { CreateFlow, PickPeople } from './CreateFlow';
 import { ActivityUiProvider } from './context';
 import { testUi } from './testUi';
 
@@ -34,5 +34,15 @@ describe('CreateFlow, step 1', () => {
       area={{ nuclei: ['Alder'], localityName: null, localities: [{ id: 'l1', name: 'Sampleton' }] }} />);
     expect(html).toContain('<option value="nucleus:Alder">Alder</option>');
     expect(html).toContain('<option value="locality:l1">Sampleton</option>');
+  });
+});
+
+// #11: someone just added in the steps showed no not-in-SRP dot, as only {id, name} was kept.
+describe('PickPeople', () => {
+  test("a picked person is drawn with SRP's dot through the app's PersonName", () => {
+    const html = render(<PickPeople owner={{ nucleus: 'N' }} allowNew what="tutors" setPeople={() => {}}
+      people={[{ id: 'p1', name: 'Ada Example', inSrp: false }, { id: 'p2', name: 'Ben Sample', inSrp: true }]} />);
+    expect(html).toContain('data-name="Ada Example" data-srp="false"');
+    expect(html).toContain('data-name="Ben Sample" data-srp="true"');
   });
 });

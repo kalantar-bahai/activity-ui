@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addScope, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing, tutorPlaces, whereView } from './addPerson';
+import { addScope, placeError, holdSave, keepStart, localityValue, placeOf, splitStartName, srpMissing, tutorPlaces, whereView } from './addPerson';
 
 // Q195 (owner: yes, 2026-12-12).
 describe('splitStartName', () => {
@@ -112,5 +112,14 @@ describe('whereView', () => {
   test('loaded: Choose… and the places', () => {
     const places = [{ id: 's1', name: 'Maple Court', kind: 'NUCLEUS' as const, locationId: 'l1', clusterName: 'Test Cluster' }];
     expect(whereView(places)).toEqual({ first: 'Choose…', disabled: false, error: '', choices: places });
+  });
+});
+
+// #11: a tutor's "Where *" also offers localities, so its required error doesn't say neighborhood.
+describe('placeError', () => {
+  test('a tutor is told to choose where; an editor keeps the neighborhood words; nothing missing, nothing said', () => {
+    expect(placeError('Choose a neighborhood', true)).toBe('Choose where');
+    expect(placeError('Choose a neighborhood', false)).toBe('Choose a neighborhood');
+    expect(placeError(undefined, true)).toBe('');
   });
 });

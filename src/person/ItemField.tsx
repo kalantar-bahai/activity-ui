@@ -7,8 +7,8 @@ import { TagPicker } from './TagPicker';
 // see shows its value as text, and is left out when it has none.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
-const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
+const CHOICE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 16, padding: '8px 12px', border: '1px solid #cbd5e0', borderRadius: 6, cursor: 'pointer', minHeight: 44, boxSizing: 'border-box' };
 const FIELDSET: React.CSSProperties = { border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 };
 const COLUMN: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6 };
 

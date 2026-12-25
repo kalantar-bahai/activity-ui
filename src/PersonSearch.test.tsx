@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityUiProvider } from './context';
-import PersonSearch, { ActivityPersonSearch } from './PersonSearch';
+import { vi } from 'vitest';
+import PersonSearch, { ActivityPersonSearch, afterAdd } from './PersonSearch';
 import { testUi } from './testUi';
 
 const render = (el: React.ReactNode) => renderToStaticMarkup(<ActivityUiProvider value={testUi()}>{el}</ActivityUiProvider>);
@@ -20,5 +21,14 @@ describe('PersonSearch', () => {
   });
   test('the activity search says it searches everyone in the cluster', () => {
     expect(render(<ActivityPersonSearch owner={{ nucleus: 'N' }} allowNew onPick={() => {}} />)).toContain('placeholder="Search everyone in the cluster"');
+  });
+  // #11: the typed name stayed, so "Add “name”…" still showed and the new person wasn't listed: easy to add twice.
+  test('after Add person the box is cleared first, then the new person is picked', () => {
+    const calls: string[] = [];
+    const person = { id: 'p1', name: 'Ada Example', place: 'Maple Court', homeNucleus: 'Maple Court', inSrp: true };
+    const onPick = vi.fn(() => { calls.push('pick'); });
+    afterAdd(person, () => calls.push('clear'), onPick);
+    expect(calls).toEqual(['clear', 'pick']);
+    expect(onPick).toHaveBeenCalledWith(person);
   });
 });

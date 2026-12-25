@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { ItemEntry, PersonItem } from './personEdit';
 import { foldText, matchingOption, newOptionProblem, suggestOptions } from './tagOptions';
-import { btn } from './shared';
+import { formBtn } from './shared';
 
 // A multi-choice item shown as TAGS (#234, owner 2026-12-02: the list for ethnicity or language will never be complete).
 // The chosen options are chips with ✕. Typing suggests options; picking one adds it. When nothing has that name,
@@ -12,7 +12,7 @@ import { btn } from './shared';
 // suggestions sits in the flow under the box, not in a popover, so the dialog's scrolling never clips it.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box' };
+const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
 const CHIP: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, padding: '4px 4px 4px 10px', borderRadius: 16, background: '#ebf8ff', color: '#2c5282', border: '1px solid #bee3f8' };
 const ROW: React.CSSProperties = { padding: '10px 12px', fontSize: 15, cursor: 'pointer', borderBottom: '1px solid #edf2f7' };
 
@@ -59,7 +59,7 @@ export function TagPicker({ item, entry, disabled, inputId, describedBy, onChang
     <span key={`${isNew ? 'new' : 'key'}-${text}`} style={CHIP}>
       {text}{isNew && <span style={{ fontSize: 12, color: '#718096' }}> (new)</span>}
       <button type="button" disabled={disabled} aria-label={`Remove ${text}`} onClick={remove}
-        style={{ ...btn('transparent', '#2c5282'), border: 'none', padding: '2px 8px', minWidth: 32 }}>✕</button>
+        style={{ ...formBtn('transparent', '#2c5282'), border: 'none', padding: '2px 8px', minWidth: 32 }}>✕</button>
     </span>
   );
 

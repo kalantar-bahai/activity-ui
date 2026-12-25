@@ -7,7 +7,7 @@ import type { FoundPerson, OwnerShown } from './types';
 import { usePeopleSearch } from './useSearch';
 
 // Search everyone in the cluster (name and place); someone not found is added with "Add “name”…": the app's
-// add-person form, with the typed name, after which they are picked. allowCreate false hides it; require 'srp'
+// add-person form, with the typed name, after which they are picked and the box is cleared. allowCreate false hides it; require 'srp'
 // (classes, groups, study circles) asks for what SRP needs. With onCancel, Esc and a Cancel button close it; closing
 // unmounts it, so what was typed is gone.
 export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, placeholder = 'Find a person in this cluster…', allowCreate = true, require }: {
@@ -59,8 +59,8 @@ export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, pla
           {more && <div style={{ fontSize: 12, color: '#718096', padding: '2px' }}>Keep typing to narrow the list.</div>}
           {allowCreate && (
             <AddNew name={query} owner={owner} require={require}
-              // Their name stays in the box, so they're found: if the next step fails, a retry picks them, never a second add.
-              onPicked={p => { setInput(p.name); setResults([]); onPick(p); }} />
+              // The box is cleared, so "Add “name”…" is not left offering a second add (#11); they are found by searching.
+              onPicked={p => afterAdd(p, () => { setInput(''); setResults([]); setMore(false); }, onPick)} />
           )}
         </div>
       )}
@@ -69,14 +69,20 @@ export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, pla
   );
 }
 
+// Someone just made with Add person: the box is cleared, then they are picked. Not left typed, which would still offer to add them.
+export function afterAdd(p: FoundPerson, clear: () => void, onPick: (p: FoundPerson) => void) {
+  clear();
+  onPick(p);
+}
+
 // The person search for activities. With allowNew (Activity.canAddPeopleNotInSrp, or the place's
 // activityPeopleNotInSrpAllowed), someone not found is added with the add-person form, asking for what SRP needs;
 // without it, only people already recorded can be found and added.
 export function ActivityPersonSearch({ owner, allowNew, onPick, onCancel, placeholder = 'Search everyone in the cluster' }: {
-  owner: OwnerShown; allowNew: boolean; onPick: (p: { id: string; name: string }) => void; onCancel?: () => void; placeholder?: string;
+  owner: OwnerShown; allowNew: boolean; onPick: (p: { id: string; name: string; inSrp: boolean }) => void; onCancel?: () => void; placeholder?: string;
 }) {
   return (
     <PersonSearch at={owner} allowCreate={allowNew} require="srp"
-      placeholder={placeholder} onCancel={onCancel} onPick={p => onPick({ id: p.id, name: p.name })} />
+      placeholder={placeholder} onCancel={onCancel} onPick={p => onPick({ id: p.id, name: p.name, inSrp: p.inSrp })} />
   );
 }
