@@ -10,7 +10,7 @@ import { cancelAction, type Send } from './CreateFlow';
 import { localToday } from './dates';
 import { DateField } from './DateField';
 import {
-  completionChoices, continuingChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, nextItemChoices, validateCompletion,
+  completeEdited, completionChoices, continuingChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, nextItemChoices, validateCompletion,
   type CompletionChoice, type EndingActivity, type EndingStudyItem, type ItemPerson, type PersonLook,
 } from './ending';
 import FlowScreen from './FlowScreen';
@@ -136,7 +136,7 @@ export function CompleteFlow({ owner, activity, send, onClose, onCancel }: FlowP
   const [continuing, setContinuing] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const dirty = step > 1 || completedOn !== today || Object.keys(ticks).length > 0 || added.length > 0;
+  const dirty = completeEdited({ completedOn, today, ticks, added: added.length, nextItem, nextStart, continuing });
 
   // Asked again only when the page or the type changes, not on every render's new owner object.
   const ownerKey = 'nucleus' in owner ? `n:${owner.nucleus}` : `p:${owner.place}`;

@@ -91,6 +91,16 @@ export function validateCompletion({ completedOn, today, nextStart }: { complete
   return null;
 }
 
+// Whether Cancel and Back ask "Discard your changes?" (#27; owner, #15): only once a value was entered or changed,
+// never for moving on a step. added: how many people were added on the who-completed-it step.
+export function completeEdited(v: {
+  completedOn: string; today: string; ticks: Record<string, boolean>; added: number;
+  nextItem: string | null; nextStart: string | null; continuing: Record<string, boolean>;
+}): boolean {
+  return v.completedOn !== v.today || Object.keys(v.ticks).length > 0 || v.added > 0
+    || v.nextItem !== null || v.nextStart !== null || Object.keys(v.continuing).length > 0;
+}
+
 // Step 3: people the user can't see carry on into the next item (coordinator 2026-12-03, as SRP itself does).
 export function hiddenContinuingLine(n: number): string | null {
   if (n <= 0) return null;

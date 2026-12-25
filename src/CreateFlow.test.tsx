@@ -101,3 +101,18 @@ describe('CreateFlow, onCancel', () => {
     expect(html).toContain('>Cancel</button>');
   });
 });
+
+// #27: moving on a step is not a change; only the values are.
+test("CreateFlow's dirty is its values, not the step", async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./CreateFlow.tsx', import.meta.url), 'utf8');
+  const line = src.split('\n').find(l => l.includes('const dirty ='))!;
+  expect(line).not.toContain('step');
+  for (const v of ['start !== startedOn', "areaChoice !== ''", 'studyItem !== null', 'teachers.length > 0', 'participants.length > 0']) expect(line).toContain(v);
+});
+test('the ending flows use completeEdited, not the step', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./EndingFlows.tsx', import.meta.url), 'utf8');
+  expect(src).not.toMatch(/const dirty = step/);
+  expect(src).toContain('const dirty = completeEdited({');
+});
