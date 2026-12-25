@@ -91,7 +91,7 @@ describe('itemPeople', () => {
       { individualId: 'i1', firstName: 'Cara', current: null },
       { individualId: 'i2', firstName: 'Fern', current: false },
       { individualId: null, firstName: 'Ivy', current: true },
-    ]))).toEqual([
+    ])).map(p => ({ id: p.id, name: p.name, current: p.current }))).toEqual([
       { id: 'i1', name: 'Cara Example', current: true },
       { id: 'i2', name: 'Fern Example', current: false },
       { id: null, name: 'Ivy Example', current: true },
@@ -140,5 +140,20 @@ describe('allowedActions', () => {
     const waiting = { kind: 'COMPLETE', status: 'PENDING' };
     expect(allowedActions(act({ changeKinds: all, pendingChanges: [waiting] }))).toEqual({ add: false, remove: false, complete: false, suspend: false, correct: true });
     expect(allowedActions(act({ changeKinds: all, pendingChanges: [{ ...waiting, status: 'REFUSED' }] })).add).toBe(true);
+  });
+});
+
+// #25: what PersonName needs rides along with each person.
+describe('what PersonName needs', () => {
+  const r = { people: [
+    { individualId: 'i1', firstName: 'Cara', familyName: 'Example', coFacilitator: null, completed: null, current: true, inSrp: false, possibleMatch: true },
+    { individualId: 'i2', firstName: 'Eli', familyName: 'Example', coFacilitator: null, completed: null, current: true, archivedAt: '2026-01-01' },
+  ], others: 0, outsideRegion: 0, total: 2 };
+  test('itemPeople keeps inSrp (true when not said), archived and possibleMatch', () => {
+    expect(itemPeople(r).map(p => p.look)).toEqual([{ inSrp: false, archived: false, possibleMatch: true }, { inSrp: true, archived: true, possibleMatch: false }]);
+  });
+  test('the choices carry it', () => {
+    expect(completionChoices(itemPeople(r))[0].look).toEqual({ inSrp: false, archived: false, possibleMatch: true });
+    expect(continuingChoices(itemPeople(r))[1].look).toEqual({ inSrp: true, archived: true, possibleMatch: false });
   });
 });
