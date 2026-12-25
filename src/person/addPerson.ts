@@ -21,6 +21,12 @@ export function srpMissing(f: Pick<PersonForm, 'sex' | 'ageMode' | 'birthdate' |
   return out;
 }
 
+// What a missing place says under the form: a tutor's "Where" also offers localities, so it asks "where" (#11).
+export function placeError(missing: string | undefined, tutor: boolean): string {
+  if (!missing) return '';
+  return tutor ? 'Choose where' : missing;
+}
+
 // In the SRP-required mode a locality can be chosen too, under the neighborhoods (coordinator 2026-12-12, as
 // NewPersonForm allowed): its drop-down value carries its Location.id, and the save sends it as such.
 const LOCALITY = 'locality:';

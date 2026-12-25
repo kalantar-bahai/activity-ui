@@ -14,7 +14,7 @@ import { useVisibleArea } from './useVisibleArea';
 import { NeighborhoodField } from './NeighborhoodField';
 import { askAddressNucleus, neighborhoodChoice, rolesHeldAt, shownSuggestion } from './personActions';
 import { placeCluster, rolesToClear } from './people';
-import { holdSave, keepStart, localityValue, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
+import { holdSave, keepStart, localityValue, placeError, srpMissing, tutorPlaces, whereView, type SrpNeed } from './addPerson';
 import { ItemField } from './ItemField';
 import { Note } from './FieldNote';
 import { btn } from './shared';
@@ -301,7 +301,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
       const miss = srpMissing(form, placeValue);
       if (miss.sex) found.sex ??= miss.sex;
       if (miss.age) found[AGE_FIELD[form.ageMode]] ??= miss.age;
-      setHoodError(miss.neighborhood ?? '');
+      setHoodError(placeError(miss.neighborhood, tutor));
       if (miss.neighborhood && Object.keys(found).length === 0) return;
     } else if (needs?.length) {
       // Add to SRP: only what SRP said is missing.
@@ -314,7 +314,7 @@ export function PersonDetailsEditor({ nucleus, details, inSrp, householdSize, ad
       if (hoodMiss && Object.keys(found).length === 0) return;
     } else if (tutor || (only && !create?.placeOptional)) {
       // A place is required (Q201): one of their neighborhoods.
-      const miss = srpMissing(form, placeValue).neighborhood ?? '';
+      const miss = placeError(srpMissing(form, placeValue).neighborhood, tutor);
       setHoodError(miss);
       if (miss && Object.keys(found).length === 0) return;
     }
