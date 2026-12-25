@@ -11,7 +11,7 @@ import { localToday } from './dates';
 import { DateField } from './DateField';
 import {
   completionChoices, continuingChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, nextItemChoices, validateCompletion,
-  type CompletionChoice, type EndingActivity, type EndingStudyItem,
+  type CompletionChoice, type EndingActivity, type EndingStudyItem, type ItemPerson, type PersonLook,
 } from './ending';
 import FlowScreen from './FlowScreen';
 import { ownerBody } from './owner';
@@ -23,7 +23,13 @@ import { facilitatorWords, participantWords } from './words';
 const noun = (a: EndingActivity) => (a.activityType === 'cc' ? 'class' : a.activityType === 'jyg' ? 'group' : 'circle');
 
 // Someone added on the "who completed" step: took part but wasn't recorded.
-type Added = { id: string; name: string; role: ActivityRole };
+type Added = { id: string; name: string; role: ActivityRole; inSrp: boolean };
+
+// A person as the app draws names (#25): its PersonName, with the not-in-SRP dot and Possible match.
+function Name({ name, look }: { name: string; look?: PersonLook }) {
+  const { PersonName } = useActivityUi();
+  return <PersonName name={name} inSrp={look?.inSrp ?? true} archived={look?.archived} possibleMatch={look?.possibleMatch} />;
+}
 
 // The app's guide above "Who completed it" (owner's Q31 2A), when it gives one.
 function Guide({ activity, item }: { activity: EndingActivity; item: EndingStudyItem }) {
@@ -36,7 +42,7 @@ function Guide({ activity, item }: { activity: EndingActivity; item: EndingStudy
 // record here, read-only rows for the rest, the people the user can't see, and "+ Add … who wasn't recorded".
 function WhoCompleted({ owner, code, item, choices, ticks, setTick, added, setAdded, others, teachers, withTeachers, allowNew }: {
   allowNew: boolean; code: ActivityTypeCode; owner: OwnerShown; item: string; choices: CompletionChoice[]; ticks: Record<string, boolean>; setTick: (key: string, on: boolean) => void;
-  added: Added[]; setAdded: (a: Added[]) => void; others: number; teachers: string[]; withTeachers: boolean;
+  added: Added[]; setAdded: (a: Added[]) => void; others: number; teachers: ItemPerson[]; withTeachers: boolean;
 }) {
   const [searching, setSearching] = useState<ActivityRole | null>(null);
   const known = new Set([...choices.map(c => c.key), ...added.map(a => a.id)]);
@@ -56,7 +62,7 @@ function WhoCompleted({ owner, code, item, choices, ticks, setTick, added, setAd
               ? <span aria-hidden style={{ width: 20, textAlign: 'center' }}>✓</span>
               : <input type="checkbox" checked={ticks[c.key] ?? c.done} onChange={e => setTick(c.key, e.target.checked)} style={{ width: 20, height: 20 }} />}
             <span style={{ display: 'flex', flexDirection: 'column' }}>
-              <span>{c.name}</span>
+              <span><Name name={c.name} look={c.look} /></span>
               {c.note && <span style={NOTE}>{c.note}</span>}
             </span>
           </label>
@@ -64,22 +70,25 @@ function WhoCompleted({ owner, code, item, choices, ticks, setTick, added, setAd
         {kids.map(a => (
           <label key={a.id} style={ROW}>
             <input type="checkbox" checked={ticks[a.id] ?? true} onChange={e => setTick(a.id, e.target.checked)} style={{ width: 20, height: 20 }} />
-            <span style={{ display: 'flex', flexDirection: 'column' }}><span>{a.name}</span><span style={NOTE}>added now</span></span>
+            <span style={{ display: 'flex', flexDirection: 'column' }}><span><Name name={a.name} look={{ inSrp: a.inSrp, archived: false, possibleMatch: false }} /></span><span style={NOTE}>added now</span></span>
           </label>
         ))}
         {hidden && <div style={{ ...NOTE, fontSize: 13, padding: '6px 0' }}>{hidden}</div>}
       </div>
       {searching === 'PARTICIPANT'
         ? <ActivityPersonSearch owner={owner} allowNew={allowNew} onCancel={() => setSearching(null)}
-            onPick={p => { if (!known.has(p.id)) setAdded([...added, { id: p.id, name: p.name, role: 'PARTICIPANT' }]); setSearching(null); }} />
+            onPick={p => { if (!known.has(p.id)) setAdded([...added, { id: p.id, name: p.name, role: 'PARTICIPANT', inSrp: p.inSrp }]); setSearching(null); }} />
         : <button type="button" style={LINK} onClick={() => setSearching('PARTICIPANT')}>+ Add {participantWords(code).a} who took part but wasn&apos;t recorded</button>}
       {withTeachers && (
         <div>
           <div style={HEAD}>{facilitatorWords(code).Many} during {item}</div>
-          {[...teachers, ...added.filter(a => a.role === 'FACILITATOR').map(a => `${a.name} (added now)`)].map(t => <div key={t} style={{ ...ROW, minHeight: 32 }}>{t}</div>)}
+          {teachers.map((t, i) => <div key={t.id ?? `srp-${i}`} style={{ ...ROW, minHeight: 32 }}><span><Name name={t.name} look={t.look} /></span></div>)}
+          {added.filter(a => a.role === 'FACILITATOR').map(a => (
+            <div key={a.id} style={{ ...ROW, minHeight: 32 }}><span><Name name={a.name} look={{ inSrp: a.inSrp, archived: false, possibleMatch: false }} /> (added now)</span></div>
+          ))}
           {searching === 'FACILITATOR'
             ? <ActivityPersonSearch owner={owner} allowNew={allowNew} onCancel={() => setSearching(null)}
-                onPick={p => { if (!known.has(p.id)) setAdded([...added, { id: p.id, name: p.name, role: 'FACILITATOR' }]); setSearching(null); }} />
+                onPick={p => { if (!known.has(p.id)) setAdded([...added, { id: p.id, name: p.name, role: 'FACILITATOR', inSrp: p.inSrp }]); setSearching(null); }} />
             : <button type="button" style={LINK} onClick={() => setSearching('FACILITATOR')}>+ Add {facilitatorWords(code).a} who wasn&apos;t recorded</button>}
         </div>
       )}
@@ -89,14 +98,14 @@ function WhoCompleted({ owner, code, item, choices, ticks, setTick, added, setAd
 
 // One person under Continuing: a tick box, or a read-only row for someone SRP holds only by name (they continue;
 // coordinator 2026-12-03).
-function ContinuingRow({ k, on, set }: { k: { key: string; name: string }; on: boolean; set: (on: boolean) => void }) {
+function ContinuingRow({ k, on, set }: { k: { key: string; name: string; look?: PersonLook }; on: boolean; set: (on: boolean) => void }) {
   if (k.key.startsWith('srp:')) {
-    return <div style={ROW}><span aria-hidden style={{ width: 20, textAlign: 'center' }}>✓</span><span>{k.name} <span style={NOTE}>(continues; change it in SRP)</span></span></div>;
+    return <div style={ROW}><span aria-hidden style={{ width: 20, textAlign: 'center' }}>✓</span><span><Name name={k.name} look={k.look} /> <span style={NOTE}>(continues; change it in SRP)</span></span></div>;
   }
   return (
     <label style={ROW}>
       <input type="checkbox" checked={on} onChange={e => set(e.target.checked)} style={{ width: 20, height: 20 }} />
-      <span>{k.name}</span>
+      <span><Name name={k.name} look={k.look} /></span>
     </label>
   );
 }
@@ -196,7 +205,7 @@ export function CompleteFlow({ owner, activity, send, onClose, onCancel }: FlowP
         <Guide activity={activity} item={item} />
         <WhoCompleted owner={owner} code={activity.activityType} item={itemName} choices={choices} ticks={ticks} setTick={(k, on) => setTicks({ ...ticks, [k]: on })}
           added={added} setAdded={setAdded} others={item.participants.others}
-          teachers={itemPeople(item.facilitators).map(p => p.name)} withTeachers allowNew={activity.canAddPeopleNotInSrp} />
+          teachers={itemPeople(item.facilitators)} withTeachers allowNew={activity.canAddPeopleNotInSrp} />
       </FlowScreen>
     );
   }

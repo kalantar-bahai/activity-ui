@@ -57,8 +57,8 @@ describe('CorrectFlow', () => {
     const html = render(<CorrectFlow {...props} activity={activity('cc')} itemIndex={0} />);
     expect(html).toContain('data-title="Correct Grade 1"');
     expect(html).toContain('Everyone recorded in Grade 1. Tick those who completed it and untick those who did not.');
-    expect(html).toMatch(/<input type="checkbox" style="[^"]*" checked=""\/><span[^>]*><span>Cara Example<\/span>/);
-    expect(html).toMatch(/<input type="checkbox" style="[^"]*"\/><span[^>]*><span>Eli Example<\/span>/);
+    expect(html).toMatch(/<input type="checkbox" style="[^"]*" checked=""\/><span[^>]*><span><span data-name="Cara Example"/);
+    expect(html).toMatch(/<input type="checkbox" style="[^"]*"\/><span[^>]*><span><span data-name="Eli Example"/);
     expect(html).toContain('>Cancel</button>');
   });
 });
@@ -77,5 +77,18 @@ describe('the CompletionGuide slot', () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('./EndingFlows.tsx', import.meta.url), 'utf8');
     expect(src).toMatch(/<Guide activity=\{activity\} item=\{item\} \/>\n\s*<WhoCompleted [^\n]*\n[^\n]*\n[^\n]*withTeachers allowNew/);
+  });
+});
+
+// #25: each person is drawn by the app's PersonName, so the not-in-SRP dot and Possible match show.
+describe('names through PersonName', () => {
+  const marked = activity('cc', {
+    completedStudyItems: [{ name: 'Grade 1', startDate: '2025-09-07', facilitators: roster([]),
+      participants: roster([person('Cara', { completed: true, inSrp: false }), person('Eli', { completed: false, possibleMatch: true, archivedAt: '2026-01-01' })]) }],
+  });
+  test('Correct: who completed it', () => {
+    const html = render(<CorrectFlow {...props} activity={marked} itemIndex={0} />);
+    expect(html).toContain('data-name="Cara Example" data-srp="false" data-archived="false" data-match="false"');
+    expect(html).toContain('data-name="Eli Example" data-srp="true" data-archived="true" data-match="true"');
   });
 });

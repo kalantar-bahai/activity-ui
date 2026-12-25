@@ -24,13 +24,18 @@ export type EndingActivity = {
 
 // Someone on an item's roster: `current` false once they stopped coming (they stay in its history). `id` is null for
 // someone SRP lists whom we hold no record of (owner, Q62).
-export type ItemPerson = { id: string | null; name: string; current: boolean };
+// look: what the app's PersonName needs to draw them (#25: the not-in-SRP dot, Archived, Possible match).
+export type PersonLook = { inSrp: boolean; archived: boolean; possibleMatch: boolean };
+export type ItemPerson = { id: string | null; name: string; current: boolean; look?: PersonLook };
 
 const keyOf = (p: ItemPerson) => p.id ?? `srp:${p.name}`;
 
 // A roster as the steps take it. Only current false means someone stopped coming; null (not said) counts as current.
 export function itemPeople(r: Roster): ItemPerson[] {
-  return r.people.map(p => ({ id: p.individualId, name: personName(p) || 'Someone', current: p.current !== false }));
+  return r.people.map(p => ({
+    id: p.individualId, name: personName(p) || 'Someone', current: p.current !== false,
+    look: { inSrp: p.inSrp ?? true, archived: Boolean(p.archivedAt), possibleMatch: Boolean(p.possibleMatch) },
+  }));
 }
 
 export function dayAfter(iso: string): string {
@@ -49,12 +54,12 @@ export function defaultNextStart(completedOn: string, today: string): string {
 // Step 2 (and correcting a completed item): who completed it. Coordinator 2026-12-03, with cluster-notebook: never look
 // as if we decided someone's completion. Only people with a record here can be ticked; someone SRP lists whom we hold
 // no record of is shown read only, as SRP records them (completed unless changed in SRP).
-export type CompletionChoice = { key: string; name: string; done: boolean; note: string; readOnly: boolean };
+export type CompletionChoice = { key: string; name: string; done: boolean; note: string; readOnly: boolean; look?: PersonLook };
 
 export function completionChoices(people: ItemPerson[]): CompletionChoice[] {
   return people.map(p => p.id === null
-    ? { key: keyOf(p), name: p.name, done: true, note: 'recorded as completed; change it in SRP', readOnly: true }
-    : { key: keyOf(p), name: p.name, done: p.current, note: p.current ? '' : 'no longer coming', readOnly: false });
+    ? { key: keyOf(p), name: p.name, done: true, note: 'recorded as completed; change it in SRP', readOnly: true, look: p.look }
+    : { key: keyOf(p), name: p.name, done: p.current, note: p.current ? '' : 'no longer coming', readOnly: false, look: p.look });
 }
 
 // People the user can't see: SRP records them as completed (anyone not marked keeps SRP's default).
@@ -64,8 +69,8 @@ export function hiddenCompletionLine(n: number): string | null {
 }
 
 // Step 3: who carries on into the next item.
-export function continuingChoices(people: ItemPerson[]): { key: string; name: string; on: boolean }[] {
-  return people.filter(p => p.current).map(p => ({ key: keyOf(p), name: p.name, on: true }));
+export function continuingChoices(people: ItemPerson[]): { key: string; name: string; on: boolean; look?: PersonLook }[] {
+  return people.filter(p => p.current).map(p => ({ key: keyOf(p), name: p.name, on: true, look: p.look }));
 }
 
 // Step 3: "Next, studying". `items` in their order (grades, texts or books); any may be picked (JY texts go in any
