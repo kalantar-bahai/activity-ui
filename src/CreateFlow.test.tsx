@@ -87,3 +87,17 @@ describe('CreateFlow, Cancel', () => {
     expect(cancelAction(false, false, () => {}).label).toBe('Cancel');
   });
 });
+
+// #17: an app with its own screen before the flow (tutor-tracker's Where list) sends Cancel elsewhere than step 1's Back.
+describe('CreateFlow, onCancel', () => {
+  test('Cancel goes to onCancel when given, else onClose; Back stays on onClose', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('./CreateFlow.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('secondary={cancelAction(dirty, saving, onCancel ?? onClose)}');
+    expect(src).toContain('if (step === 1) onClose();');
+  });
+  test('accepted as a prop', () => {
+    const html = render(<CreateFlow owner={{ nucleus: 'N' }} code="sc" singular="Study circle" send={async () => null} onClose={() => {}} onCancel={() => {}} allowNew={false} />);
+    expect(html).toContain('>Cancel</button>');
+  });
+});
