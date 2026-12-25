@@ -5,6 +5,7 @@ import { useActivityUi } from '../context';
 import { createSearchSchedule } from '../searchSchedule';
 import type { FoundPerson, OwnerShown } from '../types';
 import { findMatches } from './matches';
+import { searchNote } from '../searchNote';
 import type { Match, PersonDetails } from './types';
 import Modal from './Modal';
 import { formBtn } from './shared';
@@ -41,19 +42,34 @@ export function MatchList({ people, onPick }: { people: Match[]; onPick: (m: Mat
   );
 }
 
+// "Already here?" with a grey line in place of its rows (#19).
+function MatchNote({ note }: { note: string }) {
+  return (
+    <div role="group" aria-label="Already here?" style={{ display: 'flex', flexDirection: 'column', border: '1px solid #e2e8f0', borderRadius: 6, padding: '4px 8px' }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#4a5568', padding: '4px 2px' }}>Already here?</div>
+      <div role="status" style={{ fontSize: 12, color: '#718096', padding: '2px 2px 6px' }}>{note}</div>
+    </div>
+  );
+}
+
 // People the name may already be: Home's search (findPeople), a moment after typing stops; only the latest answers.
 function Matches({ name, tutor, at, onPick }: { name: { firstName: string; familyName: string }; tutor: boolean; at: OwnerShown | null; onPick: (m: Match) => void }) {
   const { client } = useActivityUi();
   const query = matchQuery(name);
-  const [found, setFound] = useState<{ query: string; people: Match[] }>({ query: '', people: [] });
+  const [found, setFound] = useState<{ query: string; people: Match[]; failed?: boolean }>({ query: '', people: [] });
   const [schedule] = useState(() => createSearchSchedule(300));
   useEffect(() => schedule(query, (q, isLatest) => {
     if (!q) return;
     void findMatches(client, tutor, at, q).then(people => {
       if (isLatest()) setFound({ query: q, people });
-    }, () => {});
+    // A failure still shows nothing, as before; it only stops Searching….
+    }, () => { if (isLatest()) setFound({ query: q, people: [], failed: true }); });
   }), [query, schedule, client, tutor, at]);
-  return <MatchList people={found.query === query ? found.people : []} onPick={onPick} />;
+  const people = found.query === query ? found.people : [];
+  // #19: Searching… while it waits, No one found for an empty answer, so a search is seen to happen.
+  const note = searchNote(query, found.query || null, people.length, found.query === query && found.failed ? 'failed' : '');
+  if (note) return <MatchNote note={note} />;
+  return <MatchList people={people} onPick={onPick} />;
 }
 
 // require 'srp': a class, group or study circle, where SRP needs more (Q195).

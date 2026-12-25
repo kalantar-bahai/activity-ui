@@ -6,7 +6,8 @@ import type { FoundPerson, OwnerShown } from './types';
 // Searches the cluster's people 250ms after the input settles; only the latest search reports. What the box
 // shows, and clears while typing, is the caller's.
 export function usePeopleSearch(input: string, owner: OwnerShown, on: {
-  found: (people: FoundPerson[], more: boolean) => void;
+  // query: the text this answers, trimmed.
+  found: (people: FoundPerson[], more: boolean, query: string) => void;
   failed: (message: string) => void;
 }) {
   const { client } = useActivityUi();
@@ -16,7 +17,7 @@ export function usePeopleSearch(input: string, owner: OwnerShown, on: {
   const search = useEffectEvent(async (query: string, isLatest: () => boolean) => {
     try {
       const { people, more } = await client.searchPeople(owner, query);
-      if (isLatest()) on.found(people, more);
+      if (isLatest()) on.found(people, more, query);
     } catch (e: unknown) {
       if (isLatest()) on.failed(e instanceof Error ? e.message : String(e));
     }

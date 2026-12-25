@@ -5,6 +5,7 @@ import { useActivityUi } from './context';
 import { INPUT } from './styles';
 import type { FoundPerson, OwnerShown } from './types';
 import { usePeopleSearch } from './useSearch';
+import { searchNote } from './searchNote';
 
 // Search everyone in the cluster (name and place); someone not found is added with "Add “name”…": the app's
 // add-person form, with the typed name, after which they are picked and the box is cleared. allowCreate false hides it; require 'srp'
@@ -21,13 +22,16 @@ export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, pla
   const [results, setResults] = useState<FoundPerson[]>([]);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  // The text whose answer is shown: until it matches what is typed, Searching… (#19).
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
 
   usePeopleSearch(input, owner, {
-    found: (people, more) => { setResults(people); setMore(more); setError(''); },
+    found: (people, more, q) => { setResults(people); setMore(more); setError(''); setAnsweredFor(q); },
     failed: setError,
   });
 
   const query = input.trim();
+  const note = searchNote(query, answeredFor, results.length, error);
   return (
     <div style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: 8, marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -50,6 +54,7 @@ export default function PersonSearch({ at, hiddenIds = [], onPick, onCancel, pla
       </div>
       {query && (
         <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column' }}>
+          {note && <div role="status" style={{ fontSize: 12, color: '#718096', padding: '2px' }}>{note}</div>}
           {results.map(p => (
             <button key={p.id} type="button" onClick={() => { setInput(''); setResults([]); onPick(p); }}
               style={{ textAlign: 'left', background: 'none', border: 'none', padding: '6px 2px', cursor: 'pointer', minWidth: 0 }}>
