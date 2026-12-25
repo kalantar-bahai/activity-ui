@@ -29,14 +29,16 @@ export function FindPicker({ id, label, groups, value, onChange, disabled = fals
   const [open, setOpen] = useState(false);
   const focusNext = useRef(false);
   const scrollNext = useRef(false);
+  // Closing a list opened on a choice gives the focus back to the control, not to the page.
+  const control = useRef<HTMLButtonElement | null>(null);
   const listId = `${id}-list`;
   const chosen = flatOptions(groups).find(o => o.value === value);
 
   const shown = findRows(groups, text);
   const rows = flatOptions(shown);
   const at = Math.min(active, Math.max(rows.length - 1, 0));
-  const pick = (v: string) => { onChange(v); setText(''); setActive(0); setOpen(false); };
-  const close = () => { setOpen(false); setText(''); setActive(0); };
+  const pick = (v: string) => { onChange(v); setText(''); setActive(0); setOpen(false); control.current?.focus(); };
+  const close = () => { setOpen(false); setText(''); setActive(0); control.current?.focus(); };
   const toggle = () => {
     if (open) { close(); return; }
     focusNext.current = true; scrollNext.current = true;
@@ -58,7 +60,7 @@ export function FindPicker({ id, label, groups, value, onChange, disabled = fals
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label htmlFor={id} style={labelStyle}>{label}{required && ' *'}</label>
       {chosen && (
-        <button type="button" id={open ? `${id}-choice` : id} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} style={CHOSEN}>
+        <button type="button" ref={control} id={open ? `${id}-choice` : id} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} style={CHOSEN}>
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{chosen.label}</span><span aria-hidden="true" style={{ color: '#718096' }}>{open ? '▴' : '▾'}</span>
         </button>
       )}
