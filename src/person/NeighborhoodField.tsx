@@ -1,12 +1,19 @@
 import { KeepRoles } from './KeepRoles';
 import { formBtn } from './shared';
 import { localityValue } from './addPerson';
+import { FindPicker } from '../FindPicker';
+import type { FindGroup } from '../findOptions';
 
-const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
+// The type-to-find rows (#13): the neighborhoods, and for a class, group or study circle (Q195) the cluster's
+// localities in their own group, each chosen by its id.
+export function neighborhoodGroups(neighborhoods: string[], localities?: { id: string; name: string }[]): FindGroup[] {
+  const hoods = neighborhoods.map(n => ({ value: n, label: n }));
+  if (!localities) return [{ options: hoods }];
+  return [{ label: 'Neighborhoods', options: hoods }, { label: 'Localities', options: localities.map(l => ({ value: localityValue(l.id), label: l.name })) }];
+}
 
 // Edit details' Neighborhood (Q191 part C), under Address: "Use <nucleus>" when what we hold suggests another one (only
-// on a tap), the drop-down, and once a different one is chosen, who moves too and whether they keep their roles where
+// on a tap), the type-to-find list (#13), and once a different one is chosen, who moves too and whether they keep their roles where
 // they leave. Saved with the rest in one save (moveTo, all or nothing).
 // here: the nucleus whose page this is, said as "here" in the roles question.
 // required / error: Add person for a class, group or study circle, where SRP needs a place (Q195).
@@ -23,20 +30,11 @@ export function NeighborhoodField({ name, value, current, here = null, choices, 
   const options = value && !value.startsWith('locality:') && !listed.includes(value) ? [value, ...listed] : listed;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label htmlFor="person-neighborhood" style={LABEL}>Neighborhood{required && ' *'}</label>
       {suggestion && suggestion !== value && options.includes(suggestion) && (
         <button type="button" disabled={disabled} onClick={() => onChoose(suggestion)} style={{ ...formBtn('white', '#2b6cb0', '#bee3f8'), alignSelf: 'flex-start' }}>Use {suggestion}</button>
       )}
-      <select id="person-neighborhood" value={value} disabled={disabled} onChange={ev => onChoose(ev.target.value)} style={INPUT}>
-        {!current && <option value="">Choose…</option>}
-        {localities ? (
-          <>
-            <optgroup label="Neighborhoods">{options.map(n => <option key={n} value={n}>{n}</option>)}</optgroup>
-            <optgroup label="Localities">{localities.map(l => <option key={l.id} value={localityValue(l.id)}>{l.name}</option>)}</optgroup>
-          </>
-        ) : options.map(n => <option key={n} value={n}>{n}</option>)}
-      </select>
-      {error && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{error}</div>}
+      <FindPicker id="person-neighborhood" label="Neighborhood" required={required} value={value} disabled={disabled} onChange={onChoose}
+        groups={neighborhoodGroups(options, localities)} error={error} />
       {moving && alsoMoves.length > 0 && <div style={{ fontSize: 14 }}>Also moves: {alsoMoves.join(', ')}</div>}
       {moving && current && <KeepRoles name={name} roles={oldRoles} at={current === here ? null : current} keep={keep} disabled={disabled} onKeep={onKeep} />}
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NeighborhoodField } from './NeighborhoodField';
+import { NeighborhoodField, neighborhoodGroups } from './NeighborhoodField';
 
 // Q191 part C (owner on the mocks): under Address, "Use <nucleus>" (no sentence), the drop-down, and "Also moves: …"
 // only once a different neighborhood is chosen; the keep-roles tick under it (coordinator, #394).
@@ -15,7 +15,9 @@ describe('NeighborhoodField', () => {
   test('unchanged: the drop-down on the current one, nothing else', () => {
     const h = html({});
     expect(h).toContain('>Neighborhood</label>');
-    expect(h).toMatch(/<option value="Maple Court" selected="">/);
+    // #13: the type-to-find box, showing the current one with ✕.
+    expect(h).toContain('<span id="person-neighborhood">Maple Court</span>');
+    expect(h).toContain('aria-label="Clear Neighborhood"');
     expect(h).not.toContain('Also moves');
     expect(h).not.toContain('Keep roles');
     expect(h).not.toContain('Use ');
@@ -33,9 +35,10 @@ describe('NeighborhoodField', () => {
     expect(html({ suggestion: 'Maple Court' })).not.toContain('Use Maple Court');
     expect(html({ suggestion: 'Elsewhere' })).not.toContain('Use Elsewhere');
   });
-  test('no nucleus yet: Choose…, no roles question', () => {
+  test('no nucleus yet: Type to find over the whole list, no roles question', () => {
     const h = html({ current: null as unknown as string, value: '' });
-    expect(h).toContain('Choose…');
+    expect(h).toContain('placeholder="Type to find"');
+    expect([...h.matchAll(/role="option"[^>]*>([^<]*)</g)].map(m => m[1])).toEqual(['Birch Row', 'Cedar Walk', 'Maple Court']);
     expect(html({ current: null as unknown as string, value: 'Birch Row' })).not.toContain('Keep roles');
   });
 });
@@ -45,8 +48,9 @@ describe('NeighborhoodField with localities', () => {
   test('two groups; a locality by its id', () => {
     const h = renderToStaticMarkup(<NeighborhoodField value="" current={null} name="Ana" choices={['Cedar Walk']} suggestion={null} alsoMoves={[]} oldRoles={[]}
       keep disabled={false} onChoose={() => {}} onKeep={() => {}} localities={[{ id: 'l1', name: 'Chapel Hill' }]} />);
-    expect(h).toContain('<optgroup label="Neighborhoods"><option value="Cedar Walk">Cedar Walk</option></optgroup>');
-    expect(h).toContain('<optgroup label="Localities"><option value="locality:l1">Chapel Hill</option></optgroup>');
+    expect(h).toMatch(/>Neighborhoods<\/div><div id="person-neighborhood-o0" role="option"[^>]*>Cedar Walk</);
+    expect(h).toMatch(/>Localities<\/div><div id="person-neighborhood-o1" role="option"[^>]*>Chapel Hill</);
+    expect(h).not.toContain('<select');
   });
 });
 
@@ -55,6 +59,18 @@ describe('NeighborhoodField, a choice not yet listed', () => {
   test('shown and selected', () => {
     const h = renderToStaticMarkup(<NeighborhoodField value="Cedar Walk" current={null} name="Ana" choices={[]} suggestion={null} alsoMoves={[]} oldRoles={[]}
       keep disabled={false} onChoose={() => {}} onKeep={() => {}} />);
-    expect(h).toMatch(/<option value="Cedar Walk" selected="">Cedar Walk<\/option>/);
+    expect(h).toContain('<span id="person-neighborhood">Cedar Walk</span>');
+  });
+});
+
+describe('neighborhoodGroups', () => {
+  test('a locality is chosen by its id, under Localities', () => {
+    expect(neighborhoodGroups(['Cedar Walk'], [{ id: 'l1', name: 'Chapel Hill' }])).toEqual([
+      { label: 'Neighborhoods', options: [{ value: 'Cedar Walk', label: 'Cedar Walk' }] },
+      { label: 'Localities', options: [{ value: 'locality:l1', label: 'Chapel Hill' }] },
+    ]);
+  });
+  test('no localities: one list, no group names', () => {
+    expect(neighborhoodGroups(['Cedar Walk'])).toEqual([{ options: [{ value: 'Cedar Walk', label: 'Cedar Walk' }] }]);
   });
 });

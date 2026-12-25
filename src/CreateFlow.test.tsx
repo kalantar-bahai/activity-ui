@@ -26,14 +26,29 @@ describe('CreateFlow, step 1', () => {
   test("a cluster's page with several localities asks which", () => {
     const html = render(<CreateFlow owner={{ place: 'c1', name: 'Example Cluster', cluster: 'Example Cluster' }} code="sc" singular="Study circle"
       send={async () => null} onClose={() => {}} allowNew={false} localities={[{ id: 'l1', name: 'Sampleton' }, { id: 'l2', name: 'Testville' }]} />);
-    expect(html).toContain('Locality');
-    expect(html).toContain('<option value="l2">Testville</option>');
+    expect(html).toContain('>Locality</label>');
+    expect(html).toContain('placeholder="Type to find"');
+    expect(html).toMatch(/role="option"[^>]*>Testville</);
+    expect(html).not.toContain('<select');
   });
   test("an Area's page offers the nuclei it includes and, on a cluster Area, its localities", () => {
     const html = render(<CreateFlow owner={{ nucleus: 'North Side' }} code="cc" singular="Children's class" send={async () => null} onClose={() => {}} allowNew={false}
       area={{ nuclei: ['Alder'], localityName: null, localities: [{ id: 'l1', name: 'Sampleton' }] }} />);
-    expect(html).toContain('<option value="nucleus:Alder">Alder</option>');
-    expect(html).toContain('<option value="locality:l1">Sampleton</option>');
+    expect(html).toMatch(/>Nuclei<[\s\S]*role="option"[^>]*>Alder<[\s\S]*>Localities<[\s\S]*role="option"[^>]*>Sampleton</);
+    expect(html).not.toContain('<select');
+  });
+  // #13: on a locality Area, its locality is where it goes unless one of its nuclei is chosen; the box shows it.
+  test("a locality Area's page shows its locality chosen, with ✕ to choose a nucleus instead", () => {
+    const html = render(<CreateFlow owner={{ nucleus: 'North Side' }} code="cc" singular="Children's class" send={async () => null} onClose={() => {}} allowNew={false}
+      area={{ nuclei: ['Alder'], localityName: 'Sampleton', localities: null }} />);
+    expect(html).toMatch(/<span id="new-activity-where">Sampleton<\/span>/);
+    expect(html).toContain('aria-label="Clear Where"');
+  });
+  test('the book is found by typing too: a box that says Loading… until the books come', () => {
+    const html = render(<CreateFlow owner={{ nucleus: 'N' }} code="sc" singular="Study circle" send={async () => null} onClose={() => {}} allowNew={false} />);
+    expect(html).toContain('>Book</label>');
+    expect(html).toContain('placeholder="Loading…"');
+    expect(html).not.toContain('<select');
   });
 });
 

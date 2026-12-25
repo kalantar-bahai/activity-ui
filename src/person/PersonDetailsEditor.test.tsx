@@ -78,17 +78,20 @@ describe('Add person, allowed only by neighborhood (Q201)', () => {
   const render = (require?: 'srp') => renderToStaticMarkup(<Editor nucleus="Birchfield" details={template} inSrp={false} householdSize={0}
     onSaved={() => {}} onClose={() => {}}
     create={{ cluster: 'Test Cluster', only: ['Birchfield', 'Alder Row'], startNucleus: 'Birchfield', require, onMade: () => {} }} />);
-  const select = (html: string) => html.slice(html.indexOf('id="person-neighborhood"'), html.indexOf('</select>', html.indexOf('id="person-neighborhood"')));
-  test('only their neighborhoods, this one chosen, required', () => {
+  test('this one chosen, required', () => {
     const html = render();
-    const options = [...select(html).matchAll(/<option[^>]*value="([^"]*)"/g)].map(m => m[1]);
-    // "Choose…" (empty) stays for a required pick; the rest are theirs alone.
-    expect(options.sort()).toEqual(['', 'Alder Row', 'Birchfield']);
-    expect(select(html)).toMatch(/value="Birchfield" selected/);
+    expect(html).toContain('<span id="person-neighborhood">Birchfield</span>');
     expect(html).toContain('Neighborhood *');
   });
+  // Opened from no neighborhood, the whole list shows: theirs alone.
+  const open = (require?: 'srp') => renderToStaticMarkup(<Editor nucleus={null} details={template} inSrp={false} householdSize={0}
+    onSaved={() => {}} onClose={() => {}} create={{ cluster: 'Test Cluster', only: ['Birchfield', 'Alder Row'], require, onMade: () => {} }} />);
+  test('only their neighborhoods', () => {
+    expect([...open().matchAll(/id="person-neighborhood-o\d+" role="option"[^>]*>([^<]*)</g)].map(m => m[1]).sort()).toEqual(['Alder Row', 'Birchfield']);
+  });
   test('no localities for a class, group or study circle', () => {
-    expect(select(render('srp'))).not.toContain('Localities');
+    expect(open('srp')).toContain('id="person-neighborhood-o0"');
+    expect(open('srp')).not.toContain('Localities');
   });
 });
 
@@ -165,8 +168,8 @@ describe('tutor mode (addsAsTutor)', () => {
     expect(html).toContain('id="person-where"');
     expect(html).not.toContain('person-neighborhood');
     expect(html).not.toContain('>Neighborhood');
-    // The places are still loading in a static render: one disabled "Loading…".
-    expect(html).toMatch(/<option value="" disabled="" selected="">Loading…<\/option>/);
+    // The places are still loading in a static render: the type-to-find box says Loading… and is off (#13).
+    expect(html).toMatch(/<input id="person-where" role="combobox"[^>]*disabled=""[^>]*placeholder="Loading…"/);
   });
   test('an editor still gets the Neighborhood and no Where', () => {
     const html = render(false);
