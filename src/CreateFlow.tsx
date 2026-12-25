@@ -15,20 +15,24 @@ import { facilitatorWords } from './words';
 // Sends one change; resolves to SRP's or cluster-notebook's refusal to show, or null once it is accepted.
 export type Send = (body: ActivityChangeBody) => Promise<string | null>;
 
+// Someone picked for a new activity: what the app's PersonName needs to draw them, so its not-in-SRP dot shows (#11).
+type Picked = { id: string; name: string; inSrp: boolean; archived?: boolean; possibleMatch?: boolean };
+
 // People picked for a new activity: a list with "−", and the cluster search.
-function PickPeople({ owner, people, setPeople, what, allowNew }: { allowNew: boolean; owner: OwnerShown; people: { id: string; name: string }[]; setPeople: (p: { id: string; name: string }[]) => void; what: string }) {
+export function PickPeople({ owner, people, setPeople, what, allowNew }: { allowNew: boolean; owner: OwnerShown; people: Picked[]; setPeople: (p: Picked[]) => void; what: string }) {
+  const { PersonName } = useActivityUi();
   return (
     <>
       {people.length === 0 && <div style={NOTE}>No {what} yet.</div>}
       {people.map(p => (
         <div key={p.id} style={{ ...ROW, justifyContent: 'space-between' }}>
-          <span>{p.name}</span>
+          <span><PersonName name={p.name} inSrp={p.inSrp} archived={p.archived} possibleMatch={p.possibleMatch} /></span>
           <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPeople(people.filter(x => x.id !== p.id))}
             style={{ width: 36, height: 36, borderRadius: 18, border: '1px solid #cbd5e0', background: 'white', fontSize: 20, cursor: 'pointer' }}>−</button>
         </div>
       ))}
       <ActivityPersonSearch owner={owner} allowNew={allowNew}
-        onPick={p => { if (!people.some(x => x.id === p.id)) setPeople([...people, { id: p.id, name: p.name }]); }} />
+        onPick={p => { if (!people.some(x => x.id === p.id)) setPeople([...people, p]); }} />
     </>
   );
 }
@@ -54,8 +58,8 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
   const [start, setStart] = useState(localToday(new Date()));
   const [studyItems, setStudyItems] = useState<StudyItem[] | null>(null);
   const [studyItem, setStudyItem] = useState('');
-  const [teachers, setTeachers] = useState<{ id: string; name: string }[]>([]);
-  const [participants, setParticipants] = useState<{ id: string; name: string }[]>([]);
+  const [teachers, setTeachers] = useState<Picked[]>([]);
+  const [participants, setParticipants] = useState<Picked[]>([]);
   const [startedOn] = useState(start);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);

@@ -79,10 +79,10 @@ export function afterAdd(p: FoundPerson, clear: () => void, onPick: (p: FoundPer
 // activityPeopleNotInSrpAllowed), someone not found is added with the add-person form, asking for what SRP needs;
 // without it, only people already recorded can be found and added.
 export function ActivityPersonSearch({ owner, allowNew, onPick, onCancel, placeholder = 'Search everyone in the cluster' }: {
-  owner: OwnerShown; allowNew: boolean; onPick: (p: { id: string; name: string }) => void; onCancel?: () => void; placeholder?: string;
+  owner: OwnerShown; allowNew: boolean; onPick: (p: { id: string; name: string; inSrp: boolean }) => void; onCancel?: () => void; placeholder?: string;
 }) {
   return (
     <PersonSearch at={owner} allowCreate={allowNew} require="srp"
-      placeholder={placeholder} onCancel={onCancel} onPick={p => onPick({ id: p.id, name: p.name })} />
+      placeholder={placeholder} onCancel={onCancel} onPick={p => onPick({ id: p.id, name: p.name, inSrp: p.inSrp })} />
   );
 }
