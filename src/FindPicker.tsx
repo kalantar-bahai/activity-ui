@@ -5,17 +5,18 @@ import { findRows, flatOptions, nextActive, type FindGroup } from './findOptions
 import { formBtn } from './person/shared';
 
 // One choice from a long list, by typing (#13, owner 2026-12-25): on a phone a native drop-down of every nucleus and
-// locality, or every book, has to be scrolled through. It follows TagPicker: a box saying "Type to find", the list in
-// the flow under it (not a popover, so a dialog's scrolling never clips it), about 10 rows that scroll, matching that
-// ignores case and accents. Before typing the whole list shows, to browse. Tapping a row picks it; the box then shows
-// the choice with ✕ to clear it.
+// locality, or every book, has to be scrolled through. It works and looks like nucleus-assistant's home search (owner,
+// on #13): its "Search…" box, its matching (searchByName) and its result rows. As in TagPicker, the list sits in the
+// flow under the box (not a popover, so a dialog's scrolling never clips it); about 10 rows show and it scrolls. Before
+// typing the whole list shows, to browse. Tapping a row picks it; the box then shows the choice with ✕ to clear it.
 
 const LABEL: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: '#2d3748' };
-const INPUT: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 6, border: '1px solid #cbd5e0', width: '100%', boxSizing: 'border-box', minHeight: 44 };
+// The home search box and its result rows (.picker-item) and group heads ("People", "Addresses"), inline.
+const INPUT: React.CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '6px 10px', border: '1px solid #e2e8f0', borderRadius: 6, fontSize: 16 };
 const CHOSEN: React.CSSProperties = { ...INPUT, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, padding: '0 0 0 10px', background: 'white', color: '#2d3748' };
-const ROW_HEIGHT = 44;
-const ROW: React.CSSProperties = { display: 'flex', alignItems: 'center', minHeight: ROW_HEIGHT, boxSizing: 'border-box', padding: '0 12px', fontSize: 16, cursor: 'pointer', borderBottom: '1px solid #edf2f7' };
-const GROUP: React.CSSProperties = { padding: '6px 12px', fontSize: 12, fontWeight: 600, color: '#4a5568', textTransform: 'uppercase', letterSpacing: 0.3, background: '#f7fafc' };
+const ROW_HEIGHT = 48;
+const ROW: React.CSSProperties = { display: 'flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box', padding: '10px 14px', marginBottom: 4, border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 14, color: '#2d3748', cursor: 'pointer' };
+const GROUP: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: '#4a5568', padding: '8px 4px 4px' };
 
 export function FindPicker({ id, label, groups, value, onChange, disabled = false, loading = false, required = false, error, labelStyle = LABEL }: {
   id: string; label: string; groups: FindGroup[]; value: string; onChange: (value: string) => void;
@@ -55,21 +56,21 @@ export function FindPicker({ id, label, groups, value, onChange, disabled = fals
         </div>
       ) : (
         <>
-          <input id={id} role="combobox" aria-expanded={rows.length > 0} aria-controls={listId} aria-autocomplete="list"
+          <input type="search" id={id} role="combobox" aria-expanded={rows.length > 0} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={rows.length ? `${id}-o${at}` : undefined} value={text} disabled={disabled || loading}
-            autoComplete="off" placeholder={loading ? 'Loading…' : 'Type to find'} style={INPUT}
+            autoComplete="off" placeholder={loading ? 'Loading…' : 'Search…'} style={INPUT}
             ref={el => { if (el && focusNext.current) { focusNext.current = false; el.focus(); } }}
             onChange={ev => { setText(ev.target.value); setActive(0); }} onKeyDown={onKey} />
           {rows.length > 0 && (
             <div id={listId} role="listbox" aria-label={`${label} choices`}
-              style={{ maxHeight: ROW_HEIGHT * 10, overflowY: 'auto', border: '1px solid #cbd5e0', borderRadius: 6 }}>
+              style={{ maxHeight: ROW_HEIGHT * 10, overflowY: 'auto' }}>
               {shown.map((g, gi) => {
                 const options = g.options.map((o, oi) => {
                   const i = starts[gi] + oi;
                   return (
                     <div key={o.value} id={`${id}-o${i}`} role="option" aria-selected={i === at}
                       onMouseDown={ev => ev.preventDefault()} onClick={() => pick(o.value)}
-                      style={{ ...ROW, background: i === at ? '#ebf8ff' : 'white', color: '#2d3748' }}>{o.label}</div>
+                      style={{ ...ROW, background: i === at ? '#ebf8ff' : 'white', borderColor: i === at ? '#4299e1' : '#e2e8f0' }}>{o.label}</div>
                   );
                 });
                 return g.label ? (
@@ -81,7 +82,7 @@ export function FindPicker({ id, label, groups, value, onChange, disabled = fals
               })}
             </div>
           )}
-          {text.trim() && rows.length === 0 && <div style={{ fontSize: 13, color: '#718096' }}>Nothing found.</div>}
+          {text.trim() && rows.length === 0 && <div style={{ fontSize: 12, color: '#718096', padding: '6px 4px' }}>No match.</div>}
         </>
       )}
       {error && <div role="alert" style={{ fontSize: 13, color: '#c53030' }}>{error}</div>}

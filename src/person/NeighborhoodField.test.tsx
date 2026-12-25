@@ -35,9 +35,9 @@ describe('NeighborhoodField', () => {
     expect(html({ suggestion: 'Maple Court' })).not.toContain('Use Maple Court');
     expect(html({ suggestion: 'Elsewhere' })).not.toContain('Use Elsewhere');
   });
-  test('no nucleus yet: Type to find over the whole list, no roles question', () => {
+  test('no nucleus yet: Search… over the whole list, no roles question', () => {
     const h = html({ current: null as unknown as string, value: '' });
-    expect(h).toContain('placeholder="Type to find"');
+    expect(h).toContain('placeholder="Search…"');
     expect([...h.matchAll(/role="option"[^>]*>([^<]*)</g)].map(m => m[1])).toEqual(['Birch Row', 'Cedar Walk', 'Maple Court']);
     expect(html({ current: null as unknown as string, value: 'Birch Row' })).not.toContain('Keep roles');
   });

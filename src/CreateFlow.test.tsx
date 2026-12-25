@@ -27,7 +27,7 @@ describe('CreateFlow, step 1', () => {
     const html = render(<CreateFlow owner={{ place: 'c1', name: 'Example Cluster', cluster: 'Example Cluster' }} code="sc" singular="Study circle"
       send={async () => null} onClose={() => {}} allowNew={false} localities={[{ id: 'l1', name: 'Sampleton' }, { id: 'l2', name: 'Testville' }]} />);
     expect(html).toContain('>Locality</label>');
-    expect(html).toContain('placeholder="Type to find"');
+    expect(html).toContain('placeholder="Search…"');
     expect(html).toMatch(/role="option"[^>]*>Testville</);
     expect(html).not.toContain('<select');
   });

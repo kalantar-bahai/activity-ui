@@ -169,7 +169,7 @@ describe('tutor mode (addsAsTutor)', () => {
     expect(html).not.toContain('person-neighborhood');
     expect(html).not.toContain('>Neighborhood');
     // The places are still loading in a static render: the type-to-find box says Loading… and is off (#13).
-    expect(html).toMatch(/<input id="person-where" role="combobox"[^>]*disabled=""[^>]*placeholder="Loading…"/);
+    expect(html).toMatch(/<input type="search" id="person-where" role="combobox"[^>]*disabled=""[^>]*placeholder="Loading…"/);
   });
   test('an editor still gets the Neighborhood and no Where', () => {
     const html = render(false);
