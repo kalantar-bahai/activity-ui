@@ -5,7 +5,7 @@ import type { ActivityChangeBody } from './changeBody';
 import { useActivityUi } from './context';
 import { formatDate, localToday } from './dates';
 import { DateField } from './DateField';
-import FlowScreen from './FlowScreen';
+import FlowScreen, { leaveGuard } from './FlowScreen';
 import { ActivityPersonSearch } from './PersonSearch';
 import { areaChoiceBody, ownerBody, ownerName } from './owner';
 import { FindPicker } from './FindPicker';
@@ -39,6 +39,12 @@ export function PickPeople({ owner, people, setPeople, what, allowNew }: { allow
         onPick={p => { if (!people.some(x => x.id === p.id)) setPeople([...people, p]); }} />
     </>
   );
+}
+
+// Cancel, on every step (#15, owner 2026-12-25): an easy way out of the whole flow, where ← Back goes one step at a
+// time. Like Back, it asks "Discard your changes?" first once something was entered; off while saving.
+export function cancelAction(dirty: boolean, saving: boolean, onClose: () => void, ask?: (q: string) => boolean) {
+  return { label: 'Cancel', disabled: saving, onClick: () => { if (!leaveGuard(dirty, ask)()) onClose(); } };
 }
 
 // "+ New <type>" (nucleus-assistant #259): 1 where and when, and what it studies → 2 tutors, teachers or animators → 3 participants
@@ -102,9 +108,10 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
   const primary = step < 4
     ? { label: labels[step - 1], onClick: nextStep }
     : { label: saving ? 'Saving…' : 'Save', onClick: () => void save(), disabled: saving };
+  const dirty = step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0;
   return (
     <FlowScreen title={title} step={{ at: step, of: 4 }} onBack={back} error={error} primary={primary}
-      dirty={step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0}>
+      secondary={cancelAction(dirty, saving, onClose)} dirty={dirty}>
       {step === 1 && (
         <>
           {area ? (

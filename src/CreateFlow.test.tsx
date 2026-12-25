@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreateFlow, PickPeople } from './CreateFlow';
+import { CreateFlow, PickPeople, cancelAction } from './CreateFlow';
 import { ActivityUiProvider } from './context';
 import { testUi } from './testUi';
 
@@ -59,5 +59,31 @@ describe('PickPeople', () => {
       people={[{ id: 'p1', name: 'Ada Example', inSrp: false }, { id: 'p2', name: 'Ben Sample', inSrp: true }]} />);
     expect(html).toContain('data-name="Ada Example" data-srp="false"');
     expect(html).toContain('data-name="Ben Sample" data-srp="true"');
+  });
+});
+
+// #15 (owner 2026-12-25): a Cancel on every step, under Next or Save, that leaves the whole flow.
+describe('CreateFlow, Cancel', () => {
+  test('step 1 shows Cancel under Next', () => {
+    const html = render(<CreateFlow owner={{ nucleus: 'N' }} code="sc" singular="Study circle" send={async () => null} onClose={() => {}} allowNew={false} />);
+    expect(html).toMatch(/Next: tutors<\/button><button[^>]*>Cancel<\/button>/);
+  });
+  test('nothing changed: leaves at once, asking nothing', () => {
+    let closed = 0; let asked = 0;
+    cancelAction(false, false, () => { closed++; }, () => { asked++; return false; }).onClick();
+    expect([closed, asked]).toEqual([1, 0]);
+  });
+  test('something changed: asks "Discard your changes?" first, and stays on No', () => {
+    let closed = 0; const asked: string[] = [];
+    const no = cancelAction(true, false, () => { closed++; }, q => { asked.push(q); return false; });
+    no.onClick();
+    expect([closed, asked]).toEqual([0, ['Discard your changes?']]);
+    cancelAction(true, false, () => { closed++; }, () => true).onClick();
+    expect(closed).toBe(1);
+  });
+  test('off while saving', () => {
+    expect(cancelAction(true, true, () => {}).disabled).toBe(true);
+    expect(cancelAction(true, false, () => {}).disabled).toBe(false);
+    expect(cancelAction(false, false, () => {}).label).toBe('Cancel');
   });
 });
