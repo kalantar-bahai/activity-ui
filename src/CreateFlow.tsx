@@ -53,8 +53,10 @@ export function cancelAction(dirty: boolean, saving: boolean, onClose: () => voi
 // area (#550): an Area's page. Where it goes: one of the nuclei it includes; else, on a locality Area, its locality
 // (localityName); on a cluster Area one of its cluster's localities must be chosen.
 export type AreaPlaces = { nuclei: string[]; localityName: string | null; localities: { id: string; name: string }[] | null };
-export function CreateFlow({ owner, code, singular, send, onClose, allowNew, localities, area }: {
-  owner: OwnerShown; code: ActivityTypeCode; singular: string; send: Send; onClose: () => void; allowNew: boolean;
+// onCancel (#17): where Cancel goes, when an app shows its own screen before the flow and step 1's Back returns there
+// (tutor-tracker's Where list). Left out, Cancel leaves by onClose, as Back does.
+export function CreateFlow({ owner, code, singular, send, onClose, onCancel, allowNew, localities, area }: {
+  owner: OwnerShown; code: ActivityTypeCode; singular: string; send: Send; onClose: () => void; onCancel?: () => void; allowNew: boolean;
   localities?: { id: string; name: string }[]; area?: AreaPlaces;
 }) {
   const [areaChoice, setAreaChoice] = useState('');
@@ -111,7 +113,7 @@ export function CreateFlow({ owner, code, singular, send, onClose, allowNew, loc
   const dirty = step > 1 || start !== startedOn || (localities?.length !== 1 && localityId !== '') || areaChoice !== '' || studyItem !== null || teachers.length > 0 || participants.length > 0;
   return (
     <FlowScreen title={title} step={{ at: step, of: 4 }} onBack={back} error={error} primary={primary}
-      secondary={cancelAction(dirty, saving, onClose)} dirty={dirty}>
+      secondary={cancelAction(dirty, saving, onCancel ?? onClose)} dirty={dirty}>
       {step === 1 && (
         <>
           {area ? (
