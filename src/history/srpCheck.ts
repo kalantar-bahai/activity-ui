@@ -2,7 +2,7 @@
 // lib/srpCheckFollow.ts, the types from lib/clusterNotebook/people.ts) with no change in what they do. The GraphQL stays
 // in each app: it reaches this through the client's srpActivities slot.
 
-import { formatActivityDate } from '../dates';
+import { formatActivityDate, type DatePrecision } from '../dates';
 
 // Said the same way wherever SRP gave no start date (owner, 2026-12-12; it also leaves it out for one not started yet).
 // Q286 (owner, 2026-12-25): no mention of SRP in a person's history.
@@ -20,6 +20,8 @@ export type SrpActivitiesStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'NOT_FOUND' |
 export interface SrpActivityItem {
   title: string | null; role: 'PARTICIPANT' | 'FACILITATOR' | 'CO_FACILITATOR';
   completed: boolean | null; startDate: string | null; completedDate: string | null;
+  // How exact completedDate is (cn, na #606); null or left out: as it is.
+  completedDatePrecision?: DatePrecision | null;
 }
 export interface SrpActivityEntry {
   activityId: string | null; type: string; locality: string | null;
@@ -33,6 +35,7 @@ export interface SrpActivityEntry {
 export interface SrpBookRecord {
   activityType: string; studyItem: string; title: string | null; role: string;
   completed: boolean; completedDate: string | null; linked: boolean;
+  completedDatePrecision?: DatePrecision | null;
 }
 export interface PersonSrpActivities {
   status: SrpActivitiesStatus; requestedAt: string; startedAt: string | null; checkedAt: string | null;

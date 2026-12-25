@@ -98,3 +98,13 @@ test("the activity's own title, when given, in place of its type; the place stay
   expect(activityLines([act({ title: 'Tuesday circle', activityType: 'sc', heldAt: 'Eastgate' })])[0].title).toBe('Participant · Tuesday circle, Eastgate');
   expect(activityLines([act({ title: null, activityType: 'sc', heldAt: 'Eastgate' })])[0].title).toBe('Participant · Study circle, Eastgate');
 });
+
+// na #606: cn sends each date's own precision; none (an older record) keeps the date as it is.
+test('each date by its own precision; none: as before', () => {
+  const d = (over: Partial<ActivityRecord>) => activityLines([act({ startDate: '2024-01-01', endDate: '2024-06-01', current: false, ...over })])[0].detail;
+  expect(d({ startPrecision: 'MONTH', endPrecision: 'DAY' })).toBe('Jan 2024 → Jun 1, 2024');
+  expect(d({ startPrecision: 'YEAR', endPrecision: 'MONTH' })).toBe('2024 → Jun 2024');
+  expect(d({ startPrecision: null, endPrecision: null })).toBe('Jan 1, 2024 → Jun 1, 2024');
+  expect(activityLines([act({ studyItem: 'Grade 1', startDate: null, activityStartDate: '2026-07-01', activityStartPrecision: 'MONTH' })])[0].detail)
+    .toBe('Grade 1 · group started Jul 2026');
+});

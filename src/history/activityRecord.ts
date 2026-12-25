@@ -14,6 +14,8 @@ export type ActivityRecord = {
   personCompleted: boolean | null; activityStartDate?: string | null; precision?: DatePrecision;
   // The activity's own name (#34), shown in place of its type so two at one place differ.
   title?: string | null;
+  // Each date's own precision (#36), when known; precision is the fallback for all. None: the date as it is.
+  startPrecision?: DatePrecision | null; endPrecision?: DatePrecision | null; activityStartPrecision?: DatePrecision | null;
 };
 
 export const FACILITATES_ICON = '🎓';
@@ -37,14 +39,16 @@ function completionNote(r: ActivityRecord): string | null {
 const ACTIVITY_NOUNS: Record<string, string> = { cc: 'class', jyg: 'group', sc: 'study circle' };
 function datesText(r: ActivityRecord): string | null {
   if (!r.startDate && !r.endDate && !r.current) return null;
-  const when = (d: string) => formatActivityDate(d, r.precision);
+  const at = (d: string, p: DatePrecision | null | undefined) => formatActivityDate(d, p ?? r.precision ?? undefined);
+  const start = (d: string) => at(d, r.startPrecision);
+  const end = (d: string | null) => formatActivityDate(d, r.endPrecision ?? r.precision ?? undefined);
   // current null: not known whether it goes on (what a check finds): it started, and ended when it did.
-  if (r.current === null && r.startDate && !r.endDate) return `started ${when(r.startDate)}`;
+  if (r.current === null && r.startDate && !r.endDate) return `started ${start(r.startDate)}`;
   if (!r.startDate) {
-    const started = r.activityStartDate ? `${ACTIVITY_NOUNS[r.activityType] ?? 'activity'} started ${when(r.activityStartDate)}` : NO_START_DATE;
-    return r.current || !r.endDate ? started : `${started}, ended ${when(r.endDate)}`;
+    const started = r.activityStartDate ? `${ACTIVITY_NOUNS[r.activityType] ?? 'activity'} started ${at(r.activityStartDate, r.activityStartPrecision)}` : NO_START_DATE;
+    return r.current || !r.endDate ? started : `${started}, ended ${end(r.endDate)}`;
   }
-  return `${when(r.startDate)} → ${r.current ? 'now' : formatActivityDate(r.endDate, r.precision)}`;
+  return `${start(r.startDate)} → ${r.current ? 'now' : end(r.endDate)}`;
 }
 // The dates and completion of an entry, one wording for the history rows and nucleus-assistant's course chips.
 export function activityDatesText(r: ActivityRecord): string | null {
