@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import type { PersonSrpActivities } from './history/srpCheck';
 import type { ActivityTypeCode, FoundPerson, OwnerShown, StudyItem } from './types';
 import type { EntryChoice } from './person/itemEntries';
 import type { PersonDetailsPatch } from './person/personEdit';
@@ -42,7 +43,15 @@ export interface ActivityClient {
   circleCreatePlaces(): Promise<StudyPlace[]>;
   // Sets one person on or off a role's list at a nucleus.
   writeRole(nucleus: string, role: string, personId: string, on: boolean): Promise<void>;
+  // A person's SRP check (activity-ui #31), for SrpCheckStatus. check asks for one (or returns the one already asked
+  // for); read only reads the latest, for polling. Neither rejects: a failure is the answer's error, in the app's words.
+  // Left out, SrpCheckStatus shows nothing.
+  srpActivities?: {
+    check(individualId: string): Promise<SrpCheckAnswer>;
+    read(individualId: string): Promise<SrpCheckAnswer>;
+  };
 }
+export type SrpCheckAnswer = { s: PersonSrpActivities | null; error: string | null };
 
 // One full-page screen of the app: its header (← Back, the title, the `meta` line under it, such as "Step 2 of 4") and
 // the card the content sits in.

@@ -1,0 +1,67 @@
+// One entry in a person's history (activity-ui #31), worded as nucleus-assistant's Full list (lib/people.ts) words it,
+// so both apps say it the same way. The dates read as formatActivityDate says (Q286).
+import { formatActivityDate, type DatePrecision } from '../dates';
+import { NO_START_DATE } from './srpCheck';
+
+// What a history entry needs; nucleus-assistant's Participation is one. role: PARTICIPANT, FACILITATOR or
+// CO_FACILITATOR. completed: the item's (or activity's) own completion; personCompleted: this participant's, null when
+// unknown. activityStartDate: the activity's start, for an item with none of its own. precision: how well the dates are
+// known (DAY when left out).
+export type ActivityRecord = {
+  activityId: string; activityType: string; heldAt: string | null; role: string;
+  studyItem: string | null; studyItemTitle: string | null;
+  startDate: string | null; endDate: string | null; completed: boolean; current: boolean;
+  personCompleted: boolean | null; activityStartDate?: string | null; precision?: DatePrecision;
+};
+
+export const FACILITATES_ICON = '🎓';
+export const PARTICIPATES_ICON = '📖';
+const ACTIVITY_TYPES: Record<string, string> = { cc: "Children's class", jyg: 'Junior youth group', sc: 'Study circle' };
+const ROLE_TITLES: Record<string, string> = { FACILITATOR: 'Facilitator', CO_FACILITATOR: 'Co-facilitator', PARTICIPANT: 'Participant' };
+const facilitates = (r: ActivityRecord) => r.role === 'FACILITATOR' || r.role === 'CO_FACILITATOR';
+
+// "(completed)" after the dates: a participant's own completion (personCompleted), or for a facilitator the
+// item's. "(did not complete)" only once the item itself is completed: while it goes on, they still may (coordinator,
+// 2026-12-12). Nothing when unknown or not finished, and nothing without a study item: there's nothing to complete
+// (owner's example, coordinator 2026-12-12).
+function completionNote(r: ActivityRecord): string | null {
+  if (!r.studyItem) return null;
+  if (facilitates(r)) return r.completed ? '(completed)' : null;
+  return r.personCompleted === true ? '(completed)' : r.personCompleted === false && r.completed ? '(did not complete)' : null;
+}
+// The dates of an entry: "Sep 8, 2026 → now", "Sep 7, 2025 → Jun 30, 2026"; with no start date for the item but one for
+// the activity, "class started Jul 13, 2026" (group, study circle by type; owner's example, coordinator 2026-12-12); with
+// neither, "start date not recorded" (as under Also in SRP); and when it ended. Null with none.
+const ACTIVITY_NOUNS: Record<string, string> = { cc: 'class', jyg: 'group', sc: 'study circle' };
+function datesText(r: ActivityRecord): string | null {
+  if (!r.startDate && !r.endDate && !r.current) return null;
+  const when = (d: string) => formatActivityDate(d, r.precision);
+  if (!r.startDate) {
+    const started = r.activityStartDate ? `${ACTIVITY_NOUNS[r.activityType] ?? 'activity'} started ${when(r.activityStartDate)}` : NO_START_DATE;
+    return r.current || !r.endDate ? started : `${started}, ended ${when(r.endDate)}`;
+  }
+  return `${when(r.startDate)} → ${r.current ? 'now' : r.endDate ? when(r.endDate) : '?'}`;
+}
+// The dates and completion of an entry, one wording for the history rows and nucleus-assistant's course chips.
+export function activityDatesText(r: ActivityRecord): string | null {
+  const dates = datesText(r);
+  return dates && [dates, completionNote(r)].filter(Boolean).join(' ');
+}
+
+export type ActivityLine = { key: string; icon: string; title: string; detail: string };
+
+// Each entry as one line, current ones first: "Facilitator · Study circle, Maple Court" over
+// "Book 1 · Reflections on the Life of the Spirit · Sep 7, 2025 → now".
+export function activityLines(records: ActivityRecord[]): ActivityLine[] {
+  const ordered = [...records.filter(r => r.current), ...records.filter(r => !r.current)];
+  return ordered.map((r, i) => {
+    const what = [ACTIVITY_TYPES[r.activityType] ?? r.activityType, r.heldAt].filter(Boolean).join(', ');
+    return {
+      key: `${r.activityId}:${r.role}:${r.studyItem ?? ''}:${i}`,
+      icon: facilitates(r) ? FACILITATES_ICON : PARTICIPATES_ICON,
+      title: `${ROLE_TITLES[r.role] ?? 'Participant'} · ${what}`,
+      // The title only when it says more than the item's name ("Grade 1 · Grade 1").
+      detail: [r.studyItem, r.studyItemTitle !== r.studyItem ? r.studyItemTitle : null, activityDatesText(r)].filter(Boolean).join(' · '),
+    };
+  });
+}
