@@ -2,12 +2,12 @@
 export type { ActivityRole, ActivityTypeCode, AgeCategory, FoundPerson, OwnerShown, Roster, RosterPerson, StudyItem } from './types';
 export { ACTIVITY_TYPES, activityTypeFromParam, facilitatorWords, participantWords } from './words';
 export type { FacilitatorWords, ParticipantWords } from './words';
-export { formatDate, localToday } from './dates';
+export { DATE_NOT_RECORDED, formatActivityDate, formatDate, localToday, type DatePrecision } from './dates';
 export { areaChoiceBody, ownerBody, ownerName, ownerNucleus, ownerParam } from './owner';
 export { parseActivityChange } from './changeBody';
 export type { ActivityChangeBody } from './changeBody';
 export { ActivityUiProvider, useActivityUi } from './context';
-export type { AfterCreateProps, ArchivedBannerProps, CompletionGuideProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, PersonLineProps, PersonNameProps, ScreenProps } from './context';
+export type { AfterCreateProps, ArchivedBannerProps, CompletionGuideProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, SrpCheckAnswer, PersonLineProps, PersonNameProps, ScreenProps } from './context';
 export { default as FlowScreen, leaveGuard } from './FlowScreen';
 export { DateField } from './DateField';
 export { CreateFlow } from './CreateFlow';
@@ -56,3 +56,8 @@ export { AddPerson, MatchList, matchQuery } from './person/AddPersonModal';
 export { EntriesField } from './person/EntriesField';
 export * from './person/matches';
 export type { StudyPlace } from './person/types';
+// A person's history (#31): the SRP check, its texts and types, and one entry's row and wording.
+export * from './history/srpCheck';
+export { SrpCheckStatus, SrpCheckView } from './history/SrpCheckStatus';
+export * from './history/activityRecord';
+export { ActivityRecordRow } from './history/ActivityRecordRow';
