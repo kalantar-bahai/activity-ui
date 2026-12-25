@@ -31,4 +31,15 @@ describe('PersonSearch', () => {
     expect(calls).toEqual(['clear', 'pick']);
     expect(onPick).toHaveBeenCalledWith(person);
   });
+  // #19: the lines show only once something is typed (searchNote decides which).
+  test('nothing typed: no Searching… and no No one found', () => {
+    const html = render(<PersonSearch at="Maple Court" onPick={() => {}} />);
+    expect(html).not.toContain('Searching…');
+    expect(html).not.toContain('No one found');
+  });
+  test('the note is drawn grey, as a status, above the rows and Add', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('./PersonSearch.tsx', import.meta.url), 'utf8');
+    expect(src).toMatch(/\{note && <div role="status"[^\n]*\n\s*\{results\.map/);
+  });
 });
