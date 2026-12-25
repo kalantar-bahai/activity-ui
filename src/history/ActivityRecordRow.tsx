@@ -10,7 +10,7 @@ const OPEN = { background: 'none', border: 'none', padding: 0, font: 'inherit', 
 export function ActivityRecordRow({ line, count, note, done, href, onOpen }: {
   line: ActivityLine; count?: string; note?: string; done?: boolean; href?: string; onOpen?: () => void;
 }) {
-  const title = href ? <a href={href} style={{ color: '#2b6cb0' }}>{line.title}</a>
+  const title = href ? <a href={href} style={{ color: '#2b6cb0', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{line.title}</a>
     : onOpen ? <button type="button" onClick={onOpen} style={OPEN}>{line.title}</button>
     : line.title;
   return (

@@ -61,3 +61,7 @@ export * from './history/srpCheck';
 export { SrpCheckStatus, SrpCheckView } from './history/SrpCheckStatus';
 export * from './history/activityRecord';
 export { ActivityRecordRow } from './history/ActivityRecordRow';
+// A person's history as one list (#33).
+export * from './history/historyLines';
+export { usePersonCheck, type PersonCheck } from './history/usePersonCheck';
+export { HistoryStatus, PersonHistory } from './history/PersonHistory';
