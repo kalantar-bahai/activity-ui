@@ -31,3 +31,11 @@ describe('ActivityRecordRow', () => {
 test('href: the link is 44px tall', () => {
   expect(renderToStaticMarkup(<ActivityRecordRow line={line} href="/c/a1" />)).toMatch(/<a href="\/c\/a1" style="[^"]*display:inline-flex;align-items:center;min-height:44px/);
 });
+
+// #44 (tutor-tracker #88): a row that opens in place says so to a screen reader.
+test('expanded sets aria-expanded on the onOpen button; without it, none', () => {
+  const html = (expanded?: boolean) => renderToStaticMarkup(<ActivityRecordRow line={line} onOpen={() => {}} expanded={expanded} />);
+  expect(html(true)).toContain('aria-expanded="true"');
+  expect(html(false)).toContain('aria-expanded="false"');
+  expect(html()).not.toContain('aria-expanded');
+});
