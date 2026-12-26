@@ -115,6 +115,28 @@ test('left an open circle: "<start> · left"; an ended record with no end keeps 
   expect(d({ left: true })).toBe('Book 1 · Sep 5, 2026 · left');
   expect(d({ left: true, startDate: null })).toBe('Book 1 · start date not recorded · left');
   expect(d({})).toBe('Book 1 · Sep 5, 2026 → date not recorded');
-  expect(d({ left: true, endDate: '2026-10-01' })).toBe('Book 1 · Sep 5, 2026 → Oct 1, 2026');
+  expect(d({ left: true, endDate: '2026-10-01' })).toBe('Book 1 · Sep 5, 2026 → Oct 1, 2026 · left'); // #46: the day they left, and that they left
   expect(d({ left: true, current: true })).toBe('Book 1 · Sep 5, 2026 → now');
+});
+
+// #46 (tutor-tracker #92; owner's tutor desk Q51): a person's own dates, "about" for one first seen in, or gone from, a
+// read of SRP.
+describe('own dates, about', () => {
+  const d = (over: Partial<Participation>) => activityDatesText(act({ studyItem: 'Book 1', ...over }));
+  test('the issue\'s lines', () => {
+    expect(d({ startDate: '2026-09-05', startApprox: true, current: true })).toBe('about Sep 5, 2026 → now');
+    expect(d({ startDate: '2026-09-05', endDate: '2026-11-03', endApprox: true, left: true, current: false })).toBe('Sep 5, 2026 → about Nov 3, 2026 · left');
+    expect(d({ startDate: null, endDate: '2026-11-03', left: true, current: false })).toBe('start date not recorded, left Nov 3, 2026');
+    expect(d({ startDate: '2026-09-05', endDate: null, left: true, current: false })).toBe('Sep 5, 2026 · left');
+    expect(d({ startDate: '2025-02-02', endDate: '2025-05-18', endApprox: true, current: false, completed: true, personCompleted: true })).toBe('Feb 2, 2025 → about May 18, 2025 (completed)');
+  });
+  test('about with no start, left, and on a month-only date', () => {
+    expect(d({ startDate: null, endDate: '2026-11-03', endApprox: true, left: true, current: false })).toBe('start date not recorded, left about Nov 3, 2026');
+    expect(d({ startDate: '2026-09-05', startApprox: true, endDate: null, left: true, current: false })).toBe('about Sep 5, 2026 · left');
+    expect(d({ startDate: '2026-09-01', startPrecision: 'MONTH', startApprox: true, current: true })).toBe('about Sep 2026 → now');
+  });
+  test('no flags: today\'s output exactly', () => {
+    expect(d({ startDate: '2026-09-05', endDate: '2026-11-03', current: false })).toBe('Sep 5, 2026 → Nov 3, 2026');
+    expect(d({ startDate: '2026-09-05', current: true })).toBe('Sep 5, 2026 → now');
+  });
 });
