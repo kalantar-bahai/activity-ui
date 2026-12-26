@@ -60,6 +60,7 @@ export type { StudyPlace } from './person/types';
 export * from './history/srpCheck';
 export { SrpCheckStatus, SrpCheckView } from './history/SrpCheckStatus';
 export * from './history/activityRecord';
+export * from './history/ownDates';
 export { ActivityRecordRow } from './history/ActivityRecordRow';
 // A person's history as one list (#33).
 export * from './history/historyLines';
