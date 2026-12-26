@@ -10,6 +10,8 @@ export const HISTORY_WORDS = {
   checked: (when: string) => `Checked ${when}`,
   failed: "Couldn't check.",
   failedWait: (minutes: string) => `Couldn't check. You can try again in ${minutes} min.`,
+  willTryAgain: (when: string) => `Couldn't check. Will try again ${when}.`,
+  today: 'today', tomorrow: 'tomorrow', at: 'at',
   gaveUp: 'Still looking.',
   notInOurLists: (place: string) => (place ? `${place} · not in our lists` : 'not in our lists'),
   notOnOurList: (since: string) => `not on our list (read ${since})`,
@@ -72,13 +74,34 @@ export function historyLines(records: ActivityRecord[], state: SrpFollow, now: D
     rank(a.h) - rank(b.h) || (a.h.sort && b.h.sort ? b.h.sort.localeCompare(a.h.sort) : 0) || a.i - b.i).map(x => x.h);
 }
 
+// How a check is asked again (#40): 'manual' (the default), by Try again; 'auto', by the app itself (tutor-tracker's
+// My study, which cluster-notebook asks again at most once a day): no Try again anywhere, and a failure says when.
+export type HistoryRetry = 'manual' | 'auto';
+export type HistoryStatusOptions = { retry?: HistoryRetry; timeZone?: string };
+
+// "today at 3:15 PM", "tomorrow at 3:15 PM", "Sun, Dec 27 at 3:15 PM", by the calendar day in timeZone.
+export function retryWhen(iso: string, now: Date, timeZone?: string): string {
+  const at = new Date(iso);
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  // Newer ICU puts a narrow no-break space before AM/PM; one plain space everywhere.
+  const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(at).replace(/\s/g, ' ');
+  const tomorrow = new Date(Date.parse(day(now) + 'T12:00:00Z') + 86_400_000).toISOString().slice(0, 10);
+  const which = day(at) === day(now) ? HISTORY_WORDS.today : day(at) === tomorrow ? HISTORY_WORDS.tomorrow
+    : new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(at);
+  return `${which} ${HISTORY_WORDS.at} ${time}`;
+}
+
 // The line under the list: null for none. tryAgain: show Try again; alert: it is an error from the app.
-export function historyStatus(state: SrpFollow, now: Date): { text: string | null; tryAgain: boolean; alert: boolean } {
-  if (state.error) return { text: state.error, tryAgain: true, alert: true };
+export function historyStatus(state: SrpFollow, now: Date, { retry = 'manual', timeZone }: HistoryStatusOptions = {}): { text: string | null; tryAgain: boolean; alert: boolean } {
+  const manual = retry === 'manual';
+  if (state.error) return { text: state.error, tryAgain: manual, alert: true };
   const s = state.s;
-  if (state.gaveUp) return { text: HISTORY_WORDS.gaveUp, tryAgain: true, alert: false };
+  if (state.gaveUp) return { text: HISTORY_WORDS.gaveUp, tryAgain: manual, alert: false };
   if (!s || s.status === 'PENDING' || s.status === 'RUNNING') return { text: HISTORY_WORDS.looking, tryAgain: false, alert: false };
   if (s.error === 'NOT_IN_SRP' || s.status === 'NOT_FOUND') return { text: null, tryAgain: false, alert: false };
+  if (s.status === 'FAILED' && !manual) {
+    return { text: s.retryAfter ? HISTORY_WORDS.willTryAgain(retryWhen(s.retryAfter, now, timeZone)) : HISTORY_WORDS.failed, tryAgain: false, alert: false };
+  }
   if (s.status === 'FAILED') {
     const wait = s.retryAfter ? Math.ceil((Date.parse(s.retryAfter) - now.getTime()) / 60_000) : 0;
     return { text: wait > 0 ? HISTORY_WORDS.failedWait(String(wait)) : HISTORY_WORDS.failed, tryAgain: canRetrySrpCheck(s, now), alert: false };

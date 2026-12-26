@@ -103,3 +103,28 @@ test("the check's completedDatePrecision", () => {
   expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'YEAR' })] })), now)[0].line.detail).toContain('completed 2021');
   expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'DAY' })] })), now)[0].line.detail).toContain('completed May 2021');
 });
+
+// #40: an app whose check asks by itself (tutor-tracker's My study): no Try again anywhere; a failure says when.
+describe("historyStatus, retry 'auto'", () => {
+  const auto = (state: SrpFollow, at = now) => historyStatus(state, at, { retry: 'auto', timeZone: 'America/New_York' });
+  const failed = (retryAfter: string | null) => done(check({ status: 'FAILED', retryAfter }));
+  test('FAILED: when it tries again, as a day and time in that time zone', () => {
+    // now is 2026-12-25 12:00Z = 7:00 AM in New York.
+    expect(auto(failed('2026-12-25T20:15:00Z'))).toEqual({ text: "Couldn't check. Will try again today at 3:15 PM.", tryAgain: false, alert: false });
+    expect(auto(failed('2026-12-26T20:15:00Z')).text).toBe("Couldn't check. Will try again tomorrow at 3:15 PM.");
+    expect(auto(failed('2026-12-27T20:15:00Z')).text).toBe("Couldn't check. Will try again Sun, Dec 27 at 3:15 PM.");
+    // 03:00Z on the 26th is still the 25th in New York.
+    expect(auto(failed('2026-12-26T03:00:00Z')).text).toBe("Couldn't check. Will try again today at 10:00 PM.");
+  });
+  test('FAILED with no time given: just Couldn\'t check.', () => {
+    expect(auto(failed(null))).toEqual({ text: "Couldn't check.", tryAgain: false, alert: false });
+  });
+  test('a call error and a give-up: no Try again', () => {
+    expect(auto({ s: null, error: "Couldn't check.", gaveUp: false })).toEqual({ text: "Couldn't check.", tryAgain: false, alert: true });
+    expect(auto({ s: check({ status: 'RUNNING' }), error: null, gaveUp: true })).toEqual({ text: 'Still looking.', tryAgain: false, alert: false });
+  });
+  test('the default is unchanged', () => {
+    expect(historyStatus(failed(null), now).tryAgain).toBe(true);
+    expect(historyStatus({ s: check({ status: 'RUNNING' }), error: null, gaveUp: true }, now).tryAgain).toBe(true);
+  });
+});
