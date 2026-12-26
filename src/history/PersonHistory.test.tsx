@@ -50,3 +50,12 @@ test('usePersonCheck asks only from its one effect, once enabled, and keys it on
   expect(src).toContain('}, [individualId, inSrp, attempt, hasSlot, go]);');
   expect(src).toContain('if (enabled && !go) setGo(true);');
 });
+
+test('HistoryStatus: Checked …, then the count, and the reasons in a disclosure', () => {
+  const s = { ...doneCheck.state.s!, unreadableRecords: { count: 1, records: [{ section: 'Activities', label: 'Grade 3', reason: 'no start date' }] } };
+  const html = renderToStaticMarkup(<HistoryStatus check={check({ s })} now={now} />);
+  expect(html).toMatch(/Checked 5 min ago<\/div><div[^>]*>1 record couldn&#x27;t be read\.<\/div><details[^>]*><summary[^>]*>Why<\/summary><div>Activities: Grade 3 — no start date<\/div><\/details>/);
+  const plain = renderToStaticMarkup(<HistoryStatus check={check({ s: { ...s, unreadableRecords: { count: 1, records: null } } })} now={now} />);
+  expect(plain).toContain('1 record couldn&#x27;t be read.');
+  expect(plain).not.toContain('<details');
+});

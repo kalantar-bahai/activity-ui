@@ -43,7 +43,13 @@ export interface PersonSrpActivities {
   // Confirmed with cluster-notebook 2026-12-12 (#368): a FAILED check isn't asked again for 10 minutes from checkedAt;
   // retryAfter is set while that lasts, null once it may be asked again (and on every other status).
   retryAfter?: string | null;
+  // From srp-client v0.35.4 (activity-ui #42; cluster-notebook to expose): records the check couldn't read, so the rest
+  // still shows. count for everyone; records (section, SRP's label, our reason, names only) for Administrators and a CSO
+  // of the person's cluster, else null.
+  unreadableRecords?: UnreadableRecords | null;
 }
+export type UnreadableRecord = { section: string; label: string | null; reason: string };
+export type UnreadableRecords = { count: number; records: UnreadableRecord[] | null };
 
 // Following a person's SRP-activities check (#368). Asking (checkSrpActivities) queues a check, and cluster-notebook
 // queues a failed one again, so the app asks once, when the section opens, and from then on only reads. Polling
