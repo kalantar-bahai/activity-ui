@@ -50,3 +50,9 @@ test('usePersonCheck asks only from its one effect, once enabled, and keys it on
   expect(src).toContain('}, [individualId, inSrp, attempt, hasSlot, go]);');
   expect(src).toContain('if (enabled && !go) setGo(true);');
 });
+
+test("HistoryStatus retry 'auto': no Try again button", () => {
+  const html = renderToStaticMarkup(<HistoryStatus check={check({ error: "Couldn't check." })} now={now} retry="auto" timeZone="America/New_York" />);
+  expect(html).toContain('Couldn&#x27;t check.');
+  expect(html).not.toContain('Try again');
+});
