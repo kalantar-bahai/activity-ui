@@ -18,6 +18,8 @@ export type ActivityRecord = {
   startPrecision?: DatePrecision | null; endPrecision?: DatePrecision | null; activityStartPrecision?: DatePrecision | null;
   // They left while it goes on (#38): not current, no end date, the activity still open. Reads "· left".
   left?: boolean;
+  // A date first seen in, or gone from, a read of SRP (#46; owner's tutor desk Q51): approximate, so it reads "about …".
+  startApprox?: boolean; endApprox?: boolean;
 };
 
 export const FACILITATES_ICON = '🎓';
@@ -39,13 +41,19 @@ function completionNote(r: ActivityRecord): string | null {
 // the activity, "class started Jul 13, 2026" (group, study circle by type; owner's example, coordinator 2026-12-12); with
 // neither, "start date not recorded" (as under Also in SRP); and when it ended. Null with none.
 const LEFT = 'left';
+const ABOUT = 'about';
 const ACTIVITY_NOUNS: Record<string, string> = { cc: 'class', jyg: 'group', sc: 'study circle' };
 function datesText(r: ActivityRecord): string | null {
   const at = (d: string, p: DatePrecision | null | undefined) => formatActivityDate(d, p ?? r.precision ?? undefined);
-  const start = (d: string) => at(d, r.startPrecision);
-  const end = (d: string | null) => formatActivityDate(d, r.endPrecision ?? r.precision ?? undefined);
-  // Left an activity still going (#38): when they started, and that they left; it hasn't ended.
-  if (r.left && !r.current && !r.endDate) return `${r.startDate ? start(r.startDate) : NO_START_DATE} · ${LEFT}`;
+  const about = (approx: boolean | undefined, text: string) => (approx ? `${ABOUT} ${text}` : text);
+  const start = (d: string) => about(r.startApprox, at(d, r.startPrecision));
+  const end = (d: string | null) => (d ? about(r.endApprox, formatActivityDate(d, r.endPrecision ?? r.precision ?? undefined)) : formatActivityDate(d));
+  // Left an activity still going (#38): when they started, and that they left; it hasn't ended. With the day they left
+  // (#46): "start → end · left", or "start date not recorded, left <end>".
+  if (r.left && !r.current) {
+    if (!r.endDate) return `${r.startDate ? start(r.startDate) : NO_START_DATE} · ${LEFT}`;
+    return r.startDate ? `${start(r.startDate)} → ${end(r.endDate)} · ${LEFT}` : `${NO_START_DATE}, ${LEFT} ${end(r.endDate)}`;
+  }
   if (!r.startDate && !r.endDate && !r.current) return null;
   // current null: not known whether it goes on (what a check finds): it started, and ended when it did.
   if (r.current === null && r.startDate && !r.endDate) return `started ${start(r.startDate)}`;
