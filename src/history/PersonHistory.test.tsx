@@ -59,3 +59,16 @@ test('HistoryStatus: Checked …, then the count, and the reasons in a disclosur
   expect(plain).toContain('1 record couldn&#x27;t be read.');
   expect(plain).not.toContain('<details');
 });
+
+test("HistoryStatus retry 'auto': no Try again button", () => {
+  const html = renderToStaticMarkup(<HistoryStatus check={check({ error: "Couldn't check." })} now={now} retry="auto" timeZone="America/New_York" />);
+  expect(html).toContain('Couldn&#x27;t check.');
+  expect(html).not.toContain('Try again');
+});
+
+test("retry 'auto' and records it couldn't read: the count shows, still no Try again", () => {
+  const s = { ...doneCheck.state.s!, unreadableRecords: { count: 2, records: null } };
+  const html = renderToStaticMarkup(<HistoryStatus check={check({ s })} now={now} retry="auto" timeZone="America/New_York" />);
+  expect(html).toContain('2 records couldn&#x27;t be read.');
+  expect(html).not.toContain('Try again');
+});
