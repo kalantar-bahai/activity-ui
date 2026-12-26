@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { historyLines, historyStatus, HISTORY_WORDS } from './historyLines';
+import { historyLines, historyStatus, HISTORY_WORDS, unreadableNote } from './historyLines';
 import type { ActivityRecord } from './activityRecord';
 import type { PersonSrpActivities, SrpActivityEntry, SrpBookRecord, SrpFollow } from './srpCheck';
 
@@ -102,4 +102,23 @@ test("the check's completedDatePrecision", () => {
   expect(historyLines([], done(check({ entries: [entry({ items })] })), now)[0].line.detail).toBe('Grade 1 · Sep 4, 2022 → Jan 2023 (completed)');
   expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'YEAR' })] })), now)[0].line.detail).toContain('completed 2021');
   expect(historyLines([], done(check({ books: [book({ completedDatePrecision: 'DAY' })] })), now)[0].line.detail).toContain('completed May 2021');
+});
+
+// #42 (owner: tolerate and flag, never hide): records the check couldn't read.
+describe('unreadableNote', () => {
+  test('none, or not done: nothing', () => {
+    expect(unreadableNote(done(check()))).toBeNull();
+    expect(unreadableNote(done(check({ unreadableRecords: { count: 0, records: null } })))).toBeNull();
+    expect(unreadableNote(done(check({ status: 'RUNNING', unreadableRecords: { count: 2, records: null } })))).toBeNull();
+  });
+  test('a count for everyone', () => {
+    expect(unreadableNote(done(check({ unreadableRecords: { count: 1, records: null } })))).toEqual({ text: "1 record couldn't be read.", reasons: [] });
+    expect(unreadableNote(done(check({ unreadableRecords: { count: 3, records: null } })))!.text).toBe("3 records couldn't be read.");
+  });
+  test('the reasons, for Administrators and CSOs', () => {
+    expect(unreadableNote(done(check({ unreadableRecords: { count: 2, records: [
+      { section: 'Books and Courses', label: 'Book 4', reason: 'no completion date' },
+      { section: 'Activities', label: null, reason: 'unknown type' },
+    ] } })))!.reasons).toEqual(['Books and Courses: Book 4 — no completion date', 'Activities — unknown type']);
+  });
 });

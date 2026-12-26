@@ -13,6 +13,8 @@ export const HISTORY_WORDS = {
   gaveUp: 'Still looking.',
   notInOurLists: (place: string) => (place ? `${place} · not in our lists` : 'not in our lists'),
   notOnOurList: (since: string) => `not on our list (read ${since})`,
+  unreadable: (n: number) => (n === 1 ? "1 record couldn't be read." : `${n} records couldn't be read.`),
+  why: 'Why',
   notCompleted: 'not completed',
   completed: 'completed',
 };
@@ -84,4 +86,16 @@ export function historyStatus(state: SrpFollow, now: Date): { text: string | nul
     return { text: wait > 0 ? HISTORY_WORDS.failedWait(String(wait)) : HISTORY_WORDS.failed, tryAgain: canRetrySrpCheck(s, now), alert: false };
   }
   return { text: HISTORY_WORDS.checked(s.checkedAt ? agoText(s.checkedAt, now) : 'just now'), tryAgain: false, alert: false };
+}
+
+// After "Checked …" (#42; owner: tolerate and flag, never hide): how many records the check couldn't read, and for
+// Administrators and CSOs why, each "<section>: <label> — <reason>". Null when none, or the check isn't done.
+export function unreadableNote(state: SrpFollow): { text: string; reasons: string[] } | null {
+  const s = state.s;
+  const u = s?.status === 'DONE' ? s.unreadableRecords : null;
+  if (!u || u.count <= 0) return null;
+  return {
+    text: HISTORY_WORDS.unreadable(u.count),
+    reasons: (u.records ?? []).map(r => `${r.section}${r.label ? `: ${r.label}` : ''} — ${r.reason}`),
+  };
 }
