@@ -33,10 +33,11 @@ const facilitates = (r: ActivityRecord) => r.role === 'FACILITATOR' || r.role ==
 // "(completed)" after the dates: a participant's own completion (personCompleted), or for a facilitator the
 // item's. "(did not complete)" only once the item itself is completed: while it goes on, they still may (coordinator,
 // 2026-12-12). Nothing when unknown or not finished, and nothing without a study item: there's nothing to complete
-// (owner's example, coordinator 2026-12-12). Suspended (#50) reads "(suspended)" in their place.
+// (owner's example, coordinator 2026-12-12). Suspended (#50) reads "(suspended)" in their place, with or without a
+// study item: it describes the circle (#52).
 function completionNote(r: ActivityRecord): string | null {
-  if (!r.studyItem) return null;
   if (r.suspended) return '(suspended)';
+  if (!r.studyItem) return null;
   if (facilitates(r)) return r.completed ? '(completed)' : null;
   return r.personCompleted === true ? '(completed)' : r.personCompleted === false && r.completed ? '(did not complete)' : null;
 }
