@@ -35,6 +35,13 @@ describe('activityLines', () => {
     expect(detail({ suspended: true, completed: false, personCompleted: null })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
     expect(detail({ suspended: true, role: 'FACILITATOR', completed: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
   });
+  // #52: suspended describes the circle, so an entry with no study item reads it too; completion notes still don't.
+  test('no study item: (suspended) when suspended, no completion note otherwise', () => {
+    const detail = (over: Partial<Participation>) => activityLines([act({ startDate: '2024-01-10', endDate: '2024-06-02', current: false, ...over })])[0].detail;
+    expect(detail({ suspended: true })).toBe('Jan 10, 2024 → Jun 2, 2024 (suspended)');
+    expect(detail({ suspended: true, role: 'FACILITATOR', completed: true })).toBe('Jan 10, 2024 → Jun 2, 2024 (suspended)');
+    expect(detail({ suspended: false, completed: true, personCompleted: true })).toBe('Jan 10, 2024 → Jun 2, 2024');
+  });
   test('suspended false or absent: unchanged', () => {
     const detail = (over: Partial<Participation>) => activityLines([act({ studyItem: 'Book 1', startDate: '2024-01-10', endDate: '2024-06-02', current: false, ...over })])[0].detail;
     expect(detail({ suspended: false, completed: true, personCompleted: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (completed)');
