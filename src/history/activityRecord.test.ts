@@ -27,6 +27,20 @@ describe('activityLines', () => {
     expect(detail({ studyItem: 'Book 1', completed: true, personCompleted: null })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024');
     expect(detail({ studyItem: 'Book 1', role: 'FACILITATOR', completed: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (completed)');
   });
+  // #50 (tt, tutor desk Q54): suspended reads "(suspended)" in place of "(completed)" or "(did not complete)".
+  test('suspended reads (suspended) whether or not they completed', () => {
+    const detail = (over: Partial<Participation>) => activityLines([act({ studyItem: 'Book 1', startDate: '2024-01-10', endDate: '2024-06-02', current: false, ...over })])[0].detail;
+    expect(detail({ suspended: true, completed: true, personCompleted: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
+    expect(detail({ suspended: true, completed: true, personCompleted: false })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
+    expect(detail({ suspended: true, completed: false, personCompleted: null })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
+    expect(detail({ suspended: true, role: 'FACILITATOR', completed: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (suspended)');
+  });
+  test('suspended false or absent: unchanged', () => {
+    const detail = (over: Partial<Participation>) => activityLines([act({ studyItem: 'Book 1', startDate: '2024-01-10', endDate: '2024-06-02', current: false, ...over })])[0].detail;
+    expect(detail({ suspended: false, completed: true, personCompleted: true })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (completed)');
+    expect(detail({ suspended: false, completed: true, personCompleted: false })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024 (did not complete)');
+    expect(detail({ completed: false, personCompleted: null })).toBe('Book 1 · Jan 10, 2024 → Jun 2, 2024');
+  });
   // Owner's example (coordinator, 2026-12-12): a finished class with no grade has nothing to complete.
   test('no study item: no completion note', () => {
     const detail = (over: Partial<Participation>) => activityLines([act({ startDate: '2024-02-20', endDate: '2025-10-01', current: false, completed: true, ...over })])[0].detail;
