@@ -19,7 +19,9 @@ export const ENTRY_YEAR_MAX = 2100;
 const SESSION_MAX = 99;
 // Confirmed with cluster-notebook 2026-12-02 (their #206): it becomes part of SRP's tag, so ASCII letters and digits only,
 // with a letter, 40 at most.
-const NAME = /^[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*$/;
+// One word of ASCII letters and digits with at least one letter. Two plain tests, not one pattern with overlapping
+// parts, so a long name is checked in linear time (#54, CodeQL js/polynomial-redos).
+const isName = (s: string) => /^[A-Za-z0-9]+$/.test(s) && /[A-Za-z]/.test(s);
 const NAME_MAX = 40;
 
 // Newest year first; entries of the same year keep their order.
@@ -50,7 +52,7 @@ export function validateDraft(d: EntryDraft, programs: Option[], existing: YearE
   const year = whole(d.year);
   if (!(year >= ENTRY_YEAR_MIN && year <= ENTRY_YEAR_MAX)) return `Enter a year from ${ENTRY_YEAR_MIN} to ${ENTRY_YEAR_MAX}`;
   if (!programs.some(o => o.key === d.program)) return 'Choose a program';
-  if (d.name.trim() && (!NAME.test(d.name.trim()) || d.name.trim().length > NAME_MAX)) return `Name: one word of letters and digits, ${NAME_MAX} at most`;
+  if (d.name.trim() && (d.name.trim().length > NAME_MAX || !isName(d.name.trim()))) return `Name: one word of letters and digits, ${NAME_MAX} at most`;
   if (d.session.trim()) {
     const session = whole(d.session);
     if (!(session >= 1 && session <= SESSION_MAX)) return `Session: a number from 1 to ${SESSION_MAX}`;

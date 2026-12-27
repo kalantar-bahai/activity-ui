@@ -40,3 +40,17 @@ describe('suggestAddresses', () => {
     expect((performance.now() - start) / 20).toBeLessThan(5);
   });
 });
+
+// #54 (CodeQL js/polynomial-redos): a house number, a long run of spaces, then line breaks, returns at once.
+describe('long typed text', () => {
+  const book = { streets: named('Elm Street'), buildings: [] };
+  it('runs quickly on adversarial input', () => {
+    const typed = '9' + ' '.repeat(25_000) + '\na\nb';
+    const t = performance.now();
+    suggestAddresses(book, typed);
+    expect(performance.now() - t).toBeLessThan(50);
+  });
+  it('a number with a name still splits as before', () => {
+    expect(suggestAddresses(book, '12 el')).toEqual(['12 Elm Street']);
+  });
+});
