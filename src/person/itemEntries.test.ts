@@ -41,6 +41,17 @@ describe('sameEntry', () => {
 
 describe('validateDraft', () => {
   const ok = { year: '2026', program: 'p1', name: 'Oak', session: '2', ageCategory: 'YOUTH' as const };
+  // #54 (CodeQL js/polynomial-redos): a long name of letters and digits ending in another character is refused at once.
+  it('refuses a very long name quickly', () => {
+    const name = 'A'.repeat(50_000) + '!';
+    const t = performance.now();
+    expect(validateDraft({ ...ok, name }, programs, [])).toBe('Name: one word of letters and digits, 40 at most');
+    expect(performance.now() - t).toBeLessThan(50);
+  });
+  it('a name needs a letter; digits alone are not a name', () => {
+    expect(validateDraft({ ...ok, name: '1234' }, programs, [])).toBe('Name: one word of letters and digits, 40 at most');
+    expect(validateDraft({ ...ok, name: '12b4' }, programs, [])).toBeNull();
+  });
   it('takes a complete entry, and one with only a year and a program', () => {
     expect(validateDraft(ok, programs, [])).toBeNull();
     expect(validateDraft({ ...ok, name: ' ', session: '', ageCategory: '' }, programs, [])).toBeNull();

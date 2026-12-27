@@ -4,7 +4,9 @@
 import type { AddressBook } from './addressGroups';
 
 // A leading house number: 12, 12B, 10-12.
-const NUMBER = /^(\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?)\s+(.*)$/;
+// The name starts at its first non-space, so the spaces before it split one way only: linear time on any input (#54,
+// CodeQL js/polynomial-redos; `\s+(.*)$` backtracked over long runs of spaces before a line break).
+const NUMBER = /^(\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?)\s+(\S.*)$/;
 const words = (s: string) => s.toLowerCase().split(/[\s,]+/).filter(Boolean);
 
 // The index of the name's word where the typed words start matching (each typed word the start of a name word, in
