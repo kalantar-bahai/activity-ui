@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityUiProvider, type ActivityUi } from './context';
 import { CompleteFlow, CorrectFlow, SuspendFlow } from './EndingFlows';
-import type { EndingActivity } from './ending';
+import { allowedActions, type EndingActivity } from './ending';
 import { testUi } from './testUi';
 import type { RosterPerson } from './types';
 
@@ -60,6 +60,31 @@ describe('CorrectFlow', () => {
     expect(html).toMatch(/<input type="checkbox" style="[^"]*" checked=""\/><span[^>]*><span><span data-name="Cara Example"/);
     expect(html).toMatch(/<input type="checkbox" style="[^"]*"\/><span[^>]*><span><span data-name="Eli Example"/);
     expect(html).toContain('>Cancel</button>');
+  });
+});
+
+// #62 (owner, tutor desk Q31): a study circle's finished book is corrected the same way, in its own words.
+describe('CorrectFlow on a study circle', () => {
+  const circle = activity('sc', {
+    completed: true, currentStudyItem: null, canAddPeopleNotInSrp: true,
+    completedStudyItems: [{ name: 'Book 1', startDate: '2025-09-07', facilitators: roster([person('Ada')]),
+      participants: roster([person('Cara', { completed: true }), person('Eli', { completed: false })]) }],
+  });
+  test('its book, each mark as recorded, adding a participant, Save and Cancel', () => {
+    const html = render(<CorrectFlow {...props} activity={circle} itemIndex={0} />);
+    expect(html).toContain('data-title="Correct Book 1"');
+    expect(html).toContain('Everyone recorded in Book 1. Tick those who completed it and untick those who did not.');
+    expect(html).toMatch(/<input type="checkbox" style="[^"]*" checked=""\/><span[^>]*><span><span data-name="Cara Example"/);
+    expect(html).toMatch(/<input type="checkbox" style="[^"]*"\/><span[^>]*><span><span data-name="Eli Example"/);
+    expect(html).toContain('+ Add a participant who took part but wasn&#x27;t recorded');
+    expect(html).not.toContain('data-name="Ada Example"');
+    expect(html).toContain('>Save</button>');
+    expect(html).toContain('>Cancel</button>');
+  });
+  test('offered on an ended circle when cluster-notebook gives CORRECT, and only then', () => {
+    expect(allowedActions(circle).correct).toBe(true);
+    expect(allowedActions({ ...circle, changeKinds: [] }).correct).toBe(false);
+    expect(allowedActions(circle)).toEqual(expect.objectContaining({ add: false, remove: false, complete: false, suspend: false }));
   });
 });
 
