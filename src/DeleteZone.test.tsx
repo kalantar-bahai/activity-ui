@@ -51,6 +51,11 @@ describe('DeleteZone', () => {
     expect(html).toMatch(/<input type="text"[^>]*min-height:44px/);
     expect(html).toMatch(/<button type="button" disabled=""[^>]*min-height:44px[^>]*>Delete study circle<\/button>/);
   });
+  // #66: the arrow before the title, as the apps' cards draw it (▶ closed, ▼ open).
+  test('the arrow on the left, as the apps\' cards', () => {
+    expect(renderToStaticMarkup(<DeleteZone {...props} />)).toMatch(/aria-expanded="false"[^>]*><span aria-hidden="true"[^>]*>▶<\/span>Danger Zone<\/button>/);
+    expect(renderToStaticMarkup(<DeleteZone {...props} defaultOpen />)).toMatch(/aria-expanded="true"[^>]*><span aria-hidden="true"[^>]*>▼<\/span>Danger Zone<\/button>/);
+  });
   test('no count line when nothing goes with it', () => {
     expect(renderToStaticMarkup(<DeleteZone {...props} defaultOpen />)).not.toContain('go with it');
   });
