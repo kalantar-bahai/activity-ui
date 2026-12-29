@@ -268,7 +268,8 @@ export function SuspendFlow({ owner, activity, send, onClose, onCancel }: FlowPr
 }
 
 // Correct a completed item's marks (#259; coordinator 2026-12-03: "never assume the data is up to date"): the same
-// "who completed" screen, for participants only. Each changed mark, and each child added, is one change to SRP.
+// "who completed" screen, for participants only. Every type: a class's or group's grade or text, and a study circle's
+// finished book (#62, owner Q31). Offered when cluster-notebook gives CORRECT (allowedActions); it checks no roles. Each changed mark, and each child added, is one change to SRP.
 // Confirmed with cluster-notebook 2026-12-03: a mark for someone not on the item adds them; `current` means nothing
 // on a completed item.
 export function CorrectFlow({ owner, activity, itemIndex, send, onClose, onCancel }: FlowProps & { itemIndex: number }) {

@@ -18,6 +18,13 @@ export function deleteCountLine(count: DeleteCount | undefined): string | null {
   return parts.length ? `${parts.join(' and ')} go with it` : null;
 }
 
+// cluster-notebook's Activity.deleteImpact (#762; null unless canDelete), as the count: its gatherings, and every note
+// that goes with it, the gatherings' notes and the tutor notes (null while tutor notes are kept).
+export type ActivityDeleteImpact = { gatherings: number; gatheringNotes: number; tutorNotes: number | null };
+export function deleteZoneCount(impact: ActivityDeleteImpact | null | undefined): DeleteCount | undefined {
+  return impact ? { gatherings: impact.gatherings, notes: impact.gatheringNotes + (impact.tutorNotes ?? 0) } : undefined;
+}
+
 // The typed name matches (spaces round it don't count).
 export const deleteConfirmed = (typed: string, name: string) => typed.trim() === name.trim() && name.trim() !== '';
 
