@@ -31,7 +31,7 @@ export const deleteConfirmed = (typed: string, name: string) => typed.trim() ===
 const RED = '#c53030';
 const CARD: CSSProperties = { border: '1px solid #fed7d7', borderRadius: 8, background: 'white', overflow: 'hidden' };
 const HEADER: CSSProperties = {
-  width: '100%', minHeight: 44, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px',
+  width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', padding: '8px 12px',
   background: '#fff5f5', border: 'none', color: RED, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4,
   cursor: 'pointer', textAlign: 'left',
 };
@@ -49,7 +49,7 @@ export function DeleteZone({ name, notice, buttonLabel, onDelete, busy = false, 
   return (
     <section style={CARD}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} style={HEADER}>
-        <span>Danger Zone</span><span aria-hidden="true">{open ? '▾' : '▸'}</span>
+        <span aria-hidden="true" style={{ fontSize: 11, marginRight: 6 }}>{open ? '▼' : '▶'}</span>Danger Zone
       </button>
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12 }}>
