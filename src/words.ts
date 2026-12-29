@@ -34,3 +34,15 @@ const PARTICIPANT_WORDS: Record<ActivityTypeCode, ParticipantWords> = {
 export function participantWords(code: ActivityTypeCode | null | undefined): ParticipantWords {
   return PARTICIPANT_WORDS[code ?? 'cc'] ?? PARTICIPANT_WORDS.cc;
 }
+
+// Deleting an activity (coordinator 2026-12-29; owner: fewer words): the button names the type, the notice says when.
+export function activityDeleteLabel(code: ActivityTypeCode): string {
+  const singular = ACTIVITY_TYPES.find(t => t.code === code)?.singular ?? 'activity';
+  return `Delete ${singular.toLowerCase()}`;
+}
+const DELETE_NOTICE = "Only for a duplicate, or one created by mistake. If it's ending early, suspend it instead.";
+// One text for every type today, kept per type so a type's own wording can follow.
+const DELETE_NOTICES: Record<ActivityTypeCode, string> = { sc: DELETE_NOTICE, cc: DELETE_NOTICE, jyg: DELETE_NOTICE };
+export function activityDeleteNotice(code: ActivityTypeCode): string {
+  return DELETE_NOTICES[code] ?? DELETE_NOTICE;
+}

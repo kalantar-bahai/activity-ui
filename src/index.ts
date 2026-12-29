@@ -1,6 +1,6 @@
 // The package's public entry.
 export type { ActivityRole, ActivityTypeCode, AgeCategory, FoundPerson, OwnerShown, Roster, RosterPerson, StudyItem } from './types';
-export { ACTIVITY_TYPES, activityTypeFromParam, facilitatorWords, participantWords } from './words';
+export { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, facilitatorWords, participantWords } from './words';
 export type { FacilitatorWords, ParticipantWords } from './words';
 export { DATE_NOT_RECORDED, formatActivityDate, formatDate, localToday, type DatePrecision } from './dates';
 export { areaChoiceBody, ownerBody, ownerName, ownerNucleus, ownerParam } from './owner';

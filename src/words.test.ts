@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ACTIVITY_TYPES, activityTypeFromParam, facilitatorWords, participantWords } from './words';
+import { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, facilitatorWords, participantWords } from './words';
 
 describe('activity types', () => {
   test("the three educational kinds, by cluster-notebook's code", () => {
@@ -29,5 +29,19 @@ describe('participantWords (coordinator 2026-12-24, Q279)', () => {
     expect(participantWords('sc')).toEqual({ a: 'a participant', many: 'participants', Many: 'Participants' });
     expect(participantWords('jyg')).toEqual({ a: 'a junior youth', many: 'junior youth', Many: 'Junior youth' });
     expect(participantWords('cc')).toEqual({ a: 'a child', many: 'children', Many: 'Children' });
+  });
+});
+
+// The activity delete (coordinator 2026-12-29, for neighborhood-updater #637 and tutor-tracker #124): one copy of its words.
+describe('activity delete words', () => {
+  test("the button names the type, in the type's own words", () => {
+    expect(activityDeleteLabel('sc')).toBe('Delete study circle');
+    expect(activityDeleteLabel('cc')).toBe("Delete children's class");
+    expect(activityDeleteLabel('jyg')).toBe('Delete junior youth group');
+  });
+  test('the notice, short, the same for every type', () => {
+    for (const code of ['sc', 'cc', 'jyg'] as const) {
+      expect(activityDeleteNotice(code)).toBe("Only for a duplicate, or one created by mistake. If it's ending early, suspend it instead.");
+    }
   });
 });
