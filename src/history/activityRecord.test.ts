@@ -15,10 +15,10 @@ describe('activityLines', () => {
     ]);
   });
   test('a study item the person completed shows book, title and dates', () => {
-    const [l] = activityLines([act({ activityType: 'sc', heldAt: 'Carrboro', studyItem: 'Book 3', studyItemTitle: 'Teaching Children\'s Classes, Grade 1',
+    const [l] = activityLines([act({ activityType: 'sc', heldAt: 'Locality A', studyItem: 'Book 3', studyItemTitle: 'Teaching Children\'s Classes, Grade 1',
       startDate: '2024-01-10', endDate: '2024-06-02', completed: true, current: false, personCompleted: true })]);
     expect(l.icon).toBe('📖');
-    expect(l.title).toBe('Participant · Study circle, Carrboro');
+    expect(l.title).toBe('Participant · Study circle, Locality A');
     expect(l.detail).toBe('Book 3 · Teaching Children\'s Classes, Grade 1 · Jan 10, 2024 → Jun 2, 2024 (completed)');
   });
   test('a participant\'s completion is their own; a facilitator\'s is the item\'s', () => {
