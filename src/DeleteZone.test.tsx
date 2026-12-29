@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DeleteZone, deleteConfirmed, deleteCountLine } from './DeleteZone';
+import { DeleteZone, deleteConfirmed, deleteCountLine, deleteZoneCount } from './DeleteZone';
 
 // #60: a shared, confirmed delete section (an activity page's first).
 describe('deleteCountLine', () => {
@@ -11,6 +11,15 @@ describe('deleteCountLine', () => {
     expect(deleteCountLine({ gatherings: 4 })).toBe('4 gatherings go with it');
     expect(deleteCountLine({ gatherings: 0, notes: 0 })).toBeNull();
     expect(deleteCountLine(undefined)).toBeNull();
+  });
+});
+
+// cluster-notebook's Activity.deleteImpact (#762): notes are the gatherings' notes and the tutor notes (null while kept).
+describe('deleteZoneCount', () => {
+  test('gatherings, and every note that goes', () => {
+    expect(deleteZoneCount({ gatherings: 3, gatheringNotes: 2, tutorNotes: 1 })).toEqual({ gatherings: 3, notes: 3 });
+    expect(deleteZoneCount({ gatherings: 3, gatheringNotes: 2, tutorNotes: null })).toEqual({ gatherings: 3, notes: 2 });
+    expect(deleteZoneCount(null)).toBeUndefined();
   });
 });
 

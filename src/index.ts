@@ -27,7 +27,7 @@ export { RosterPeople, removable } from './RosterPeople';
 export * from './waitingChanges';
 export { RemoveButton } from './RemoveButton';
 // A confirmed delete at the bottom of a page (#60).
-export { DeleteZone, deleteConfirmed, deleteCountLine, type DeleteCount } from './DeleteZone';
+export { DeleteZone, deleteConfirmed, deleteCountLine, deleteZoneCount, type ActivityDeleteImpact, type DeleteCount } from './DeleteZone';
 export { AddPersonScreen } from './AddPersonScreen';
 // The person form: its logic, then its fields.
 export * from './person/personEdit';
