@@ -47,9 +47,9 @@ describe('NeighborhoodField', () => {
 describe('NeighborhoodField with localities', () => {
   test('two groups; a locality by its id', () => {
     const h = renderToStaticMarkup(<NeighborhoodField value="" current={null} name="Ana" choices={['Cedar Walk']} suggestion={null} alsoMoves={[]} oldRoles={[]}
-      keep disabled={false} onChoose={() => {}} onKeep={() => {}} localities={[{ id: 'l1', name: 'Chapel Hill' }]} />);
+      keep disabled={false} onChoose={() => {}} onKeep={() => {}} localities={[{ id: 'l1', name: 'Locality B' }]} />);
     expect(h).toMatch(/>Neighborhoods<\/div><div id="person-neighborhood-o0" role="option"[^>]*>Cedar Walk</);
-    expect(h).toMatch(/>Localities<\/div><div id="person-neighborhood-o1" role="option"[^>]*>Chapel Hill</);
+    expect(h).toMatch(/>Localities<\/div><div id="person-neighborhood-o1" role="option"[^>]*>Locality B</);
     expect(h).not.toContain('<select');
   });
 });
@@ -65,9 +65,9 @@ describe('NeighborhoodField, a choice not yet listed', () => {
 
 describe('neighborhoodGroups', () => {
   test('a locality is chosen by its id, under Localities', () => {
-    expect(neighborhoodGroups(['Cedar Walk'], [{ id: 'l1', name: 'Chapel Hill' }])).toEqual([
+    expect(neighborhoodGroups(['Cedar Walk'], [{ id: 'l1', name: 'Locality B' }])).toEqual([
       { label: 'Neighborhoods', options: [{ value: 'Cedar Walk', label: 'Cedar Walk' }] },
-      { label: 'Localities', options: [{ value: 'locality:l1', label: 'Chapel Hill' }] },
+      { label: 'Localities', options: [{ value: 'locality:l1', label: 'Locality B' }] },
     ]);
   });
   test('no localities: one list, no group names', () => {
