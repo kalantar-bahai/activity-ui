@@ -23,6 +23,8 @@ export { findRows, flatOptions } from './findOptions';
 export type { FindGroup, FindOption } from './findOptions';
 export { default as PersonSearch, ActivityPersonSearch } from './PersonSearch';
 export { RosterPeople, removable } from './RosterPeople';
+// Changes waiting for SRP, drawn on the activity, and the "−" that cancels a waiting add (#58).
+export * from './waitingChanges';
 export { RemoveButton } from './RemoveButton';
 export { AddPersonScreen } from './AddPersonScreen';
 // The person form: its logic, then its fields.

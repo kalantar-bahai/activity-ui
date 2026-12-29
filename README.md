@@ -7,7 +7,8 @@ pages and calls cluster-notebook through its own server routes.
 The package is TypeScript and React source with no build step. It holds the create steps (`CreateFlow`), the step
 screen (`FlowScreen`), the roster (`RosterPeople`, `AddPersonScreen`), the person search (`PersonSearch`,
 `ActivityPersonSearch`), and the logic beneath them: the activity words, the change body and its check, the roster
-lines. The create-person form follows (see the issues).
+lines, and the changes still waiting for SRP drawn on an activity (`shownActivity`; a waiting add's "−" cancels it,
+`rosterRemoveChange`). The create-person form follows (see the issues).
 
 ## Using it in an app
 
