@@ -1,0 +1,175 @@
+// An activity's changes still waiting for SRP, drawn onto it (#58, moved from nucleus-assistant's
+// lib/activityOptimistic.ts so both apps draw them alike; owner: "same thing, same code"). A change is shown straight
+// away (owner 2026-12-03: no "Sending to SRP" banner or other mark). Each change cluster-notebook holds as waiting is
+// drawn from its own record, so it shows after a reload too; once SRP has it, the re-read stands, and a refused or
+// failed change no longer applies. Structural types, so each app passes its own cluster-notebook Activity.
+import type { ActivityChangeBody } from './changeBody';
+import type { ActivityRole, Roster, RosterPerson } from './types';
+
+// A grade, text or book on an activity as cluster-notebook gives it, with its rosters.
+export type DrawnStudyItem = {
+  name: string | null; shortName: string | null; title: string | null; startDate: string | null; endDate: string | null;
+  completed: boolean; completedCount: number; facilitators: Roster; participants: Roster;
+};
+// Confirmed with cluster-notebook 2026-12-03 (their #238/#239): what a change asks for. Someone the caller can't see has
+// null id and name. In COMPLETE, people are those added before, those with a mark and those continuing (a continuing
+// teacher has role null: match by id). CORRECT's completed null means taken off the item.
+export type WaitingChangePerson = {
+  individualId: string | null; name: string | null; role: ActivityRole | null;
+  completed: boolean | null; continues: boolean | null;
+};
+// One of cluster-notebook's ActivityChange records (kind ADD_PERSON, REMOVE_PERSON, COMPLETE, SUSPEND, CORRECT are drawn;
+// status PENDING or SENDING are waiting).
+export type WaitingChange = {
+  id: string; kind: string; status: string; requestedAt: string; people: readonly WaitingChangePerson[];
+  endDate: string | null; item: { name: string | null; startDate: string | null } | null;
+  next: { name: string | null; startDate: string | null } | null;
+};
+// What the drawing reads and changes of an activity.
+export type DrawnActivity = {
+  completed: boolean; endDate: string | null; facilitators: Roster; participants: Roster;
+  currentStudyItem: DrawnStudyItem | null; completedStudyItems: DrawnStudyItem[]; pendingChanges: readonly WaitingChange[];
+};
+
+// A change as the page sent it, without where it was sent (Omit taken over each kind of change in turn).
+type Sent = Extract<ActivityChangeBody, { action: 'add' | 'remove' | 'complete' | 'suspend' | 'correct' }>;
+type Change = Sent extends infer C ? (C extends Sent ? Omit<C, 'nucleus' | 'activityId'> : never) : never;
+// A correction drawn from the server may also take someone off the item (completed null).
+export type DrawnChange = Exclude<Change, { action: 'correct' }> | (Omit<Extract<Change, { action: 'correct' }>, 'completed'> & { completed: boolean | null });
+
+const person = (id: string, name: string, extra: Partial<RosterPerson> = {}): RosterPerson => {
+  const [firstName, ...rest] = name.trim().split(/\s+/);
+  return { individualId: id, firstName: firstName || null, familyName: rest.join(' ') || null, coFacilitator: null, completed: null, current: true, ...extra };
+};
+const withPerson = (r: Roster, p: RosterPerson): Roster =>
+  r.people.some(x => x.individualId === p.individualId) ? r : { ...r, people: [...r.people, p], total: r.total + 1 };
+const without = (r: Roster, keep: (p: RosterPerson) => boolean): Roster => {
+  const people = r.people.filter(keep);
+  return { ...r, people, total: r.total - (r.people.length - people.length) };
+};
+const rosterKey = (role: ActivityRole) => (role === 'FACILITATOR' ? 'facilitators' : 'participants');
+
+// The current item, completed: its marks (people SRP holds only by name and people the user can't see keep SRP's
+// default, completed), and how many completed.
+function completedItem(item: DrawnStudyItem, endDate: string, marks: Map<string, boolean>): DrawnStudyItem {
+  const people = item.participants.people.map(p => ({ ...p, completed: p.individualId === null ? true : (marks.get(p.individualId) ?? true) }));
+  const completedCount = people.filter(p => p.completed).length + item.participants.others;
+  return { ...item, endDate, completed: true, completedCount, participants: { ...item.participants, people } };
+}
+
+// extra: what the drawn entry carries besides its name (a waiting add's canRemove, #635).
+export function applyChange<A extends DrawnActivity>(a: A, c: DrawnChange, name = '', extra: Partial<RosterPerson> = {}): A {
+  return { ...a, ...drawn(a, c, name, extra) };
+}
+
+// The fields a change alters.
+function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<RosterPerson>): Partial<DrawnActivity> {
+  switch (c.action) {
+    case 'add': {
+      const key = rosterKey(c.role);
+      return { ...a, [key]: withPerson(a[key], person(c.individualId, name, extra)) };
+    }
+    case 'remove': {
+      const key = rosterKey(c.role);
+      return { ...a, [key]: without(a[key], p => p.individualId !== c.individualId) };
+    }
+    case 'suspend': {
+      const done = a.currentStudyItem ? [completedItem(a.currentStudyItem, c.endDate, new Map(a.currentStudyItem.participants.people.flatMap(p => (p.individualId ? [[p.individualId, false]] : []))))] : [];
+      // Suspending marks no one it can name as completed.
+      if (done[0]) done[0] = { ...done[0], completedCount: 0, participants: { ...done[0].participants, people: done[0].participants.people.map(p => ({ ...p, completed: false })) } };
+      return { ...a, completed: true, endDate: c.endDate, currentStudyItem: null, completedStudyItems: [...done, ...a.completedStudyItems] };
+    }
+    case 'complete': {
+      const marks = new Map(c.marks.map(m => [m.individualId, m.completed]));
+      const done = a.currentStudyItem ? [completedItem(a.currentStudyItem, c.endDate, marks)] : [];
+      const history = [...done, ...a.completedStudyItems];
+      if (!c.next) return { ...a, completed: true, endDate: c.endDate, currentStudyItem: null, completedStudyItems: history };
+      // Who continues: those ticked, plus people SRP holds only by name and people the user can't see (they always do).
+      const continuing = new Set(c.next.continuing);
+      const keep = (p: RosterPerson) => p.individualId === null || continuing.has(p.individualId);
+      const participants = without(a.participants, keep);
+      const facilitators = without(a.facilitators, keep);
+      const next: DrawnStudyItem = {
+        name: c.next.studyItem, shortName: null, title: null, startDate: c.next.startDate, endDate: null, completed: false, completedCount: 0,
+        facilitators, participants,
+      };
+      return { ...a, participants, facilitators, currentStudyItem: next, completedStudyItems: history };
+    }
+    case 'correct': {
+      const at = a.completedStudyItems.findIndex(i => i.name === c.studyItem && i.startDate === c.itemStartDate);
+      if (at < 0) return a;
+      const item = a.completedStudyItems[at];
+      const on = item.participants.people.some(p => p.individualId === c.individualId);
+      const completed = c.completed;
+      const participants = completed === null
+        ? without(item.participants, p => p.individualId !== c.individualId)
+        : on
+          ? { ...item.participants, people: item.participants.people.map(p => (p.individualId === c.individualId ? { ...p, completed } : p)) }
+          : withPerson(item.participants, person(c.individualId, name, { completed }));
+      const items = [...a.completedStudyItems];
+      items[at] = { ...item, participants };
+      return { ...a, completedStudyItems: items };
+    }
+  }
+}
+
+// A waiting change from cluster-notebook, as the change it asks for, with the name of who it adds; null for kinds not
+// drawn on an activity (CREATE, LINK) or a record missing what it needs.
+function asDrawn(c: WaitingChange): { change: DrawnChange; name: string } | null {
+  const first = c.people[0];
+  switch (c.kind) {
+    case 'ADD_PERSON':
+    case 'REMOVE_PERSON':
+      if (!first?.individualId || !first.role) return null;
+      return { change: { action: c.kind === 'ADD_PERSON' ? 'add' : 'remove', individualId: first.individualId, role: first.role }, name: first.name ?? '' };
+    case 'COMPLETE': {
+      if (!c.endDate) return null;
+      const marks = c.people.flatMap(p => (p.individualId && p.completed !== null ? [{ individualId: p.individualId, completed: p.completed }] : []));
+      const next = c.next?.name && c.next.startDate
+        ? { studyItem: c.next.name, startDate: c.next.startDate, continuing: c.people.flatMap(p => (p.individualId && p.continues ? [p.individualId] : [])) }
+        : null;
+      return { change: { action: 'complete', endDate: c.endDate, marks, addedBefore: [], next }, name: '' };
+    }
+    case 'SUSPEND':
+      return c.endDate ? { change: { action: 'suspend', endDate: c.endDate }, name: '' } : null;
+    case 'CORRECT':
+      if (!c.item?.name || !c.item.startDate || !first?.individualId) return null;
+      return { change: { action: 'correct', studyItem: c.item.name, itemStartDate: c.item.startDate, individualId: first.individualId, completed: first.completed }, name: first.name ?? '' };
+    default:
+      return null;
+  }
+}
+
+// The activity as shown: what the server says, with each change still waiting for SRP drawn on it, oldest first.
+export function shownActivity<A extends DrawnActivity>(a: A): A {
+  return a.pendingChanges
+    .filter(c => c.status === 'PENDING' || c.status === 'SENDING')
+    .sort((x, y) => x.requestedAt.localeCompare(y.requestedAt))
+    .reduce((shown, c) => {
+      const d = asDrawn(c);
+      // A waiting add can be taken back (cancelled) only while PENDING; once SENDING, its "−" waits for the re-read (#635).
+      return d ? applyChange(shown, d.change, d.name, c.kind === 'ADD_PERSON' ? { canRemove: c.status === 'PENDING' } : {}) : shown;
+    }, a);
+}
+
+// The waiting add of this person in this role that can still be cancelled (PENDING, not yet sent), or null (#635).
+// Confirmed with cluster-notebook 2026-12-29: cancelActivityChange needs only the right to make the change, not canRemove;
+// once sending it is refused (ALREADY_SENDING), and a remove is refused (NOT_ON_ITEM) until the add is done.
+export function cancellableAdd(a: Pick<DrawnActivity, 'pendingChanges'>, individualId: string, role: ActivityRole): string | null {
+  const c = a.pendingChanges.find(x => x.kind === 'ADD_PERSON' && x.status === 'PENDING'
+    && x.people[0]?.individualId === individualId && x.people[0]?.role === role);
+  return c?.id ?? null;
+}
+
+// What a roster's "−" asks for (#58): a person whose add still waits is taken off by cancelling that add; anyone else
+// by a remove. The app adds where it is sent from (ownerBody) and sends it.
+export function rosterRemoveChange(a: Pick<DrawnActivity, 'pendingChanges'> & { id: string }, individualId: string, role: ActivityRole):
+  { action: 'cancel'; changeId: string } | { action: 'remove'; activityId: string; individualId: string; role: ActivityRole } {
+  const changeId = cancellableAdd(a, individualId, role);
+  return changeId ? { action: 'cancel', changeId } : { action: 'remove', activityId: a.id, individualId, role };
+}
+
+// cluster-notebook's refusal of a cancel that came too late, and what the user is told. The app re-reads after it, so
+// the add shows as on its way and its "−" goes until SRP has them.
+export const ALREADY_SENDING = 'ALREADY_SENDING';
+export const ALREADY_SENDING_TEXT = "Already sent to SRP, so it can't be taken back now. The − comes back shortly.";
