@@ -14,25 +14,33 @@ export type DrawnStudyItem = {
 // Confirmed with cluster-notebook 2026-12-03 (their #238/#239): what a change asks for. Someone the caller can't see has
 // null id and name. In COMPLETE, people are those added before, those with a mark and those continuing (a continuing
 // teacher has role null: match by id). CORRECT's completed null means taken off the item.
+// #68 (cn #767, e003434): current is ENDED_CURRENT's new mark; leaves is true when they come off (ENDED_REMOVE, an
+// ITEM_FACILITATOR remove); coFacilitator for a facilitator added.
 export type WaitingChangePerson = {
   individualId: string | null; name: string | null; role: ActivityRole | null;
   completed: boolean | null; continues: boolean | null;
+  current?: boolean | null; coFacilitator?: boolean | null; leaves?: boolean | null;
 };
+// A completed item a finished-activity change puts someone on or takes them off (#68), and their mark on it.
+export type WaitingChangeItem = { name: string | null; startDate: string | null; completed: boolean | null };
 // One of cluster-notebook's ActivityChange records (kind ADD_PERSON, REMOVE_PERSON, COMPLETE, SUSPEND, CORRECT are drawn;
 // status PENDING or SENDING are waiting).
 export type WaitingChange = {
   id: string; kind: string; status: string; requestedAt: string; people: readonly WaitingChangePerson[];
   endDate: string | null; item: { name: string | null; startDate: string | null } | null;
   next: { name: string | null; startDate: string | null } | null;
+  // #68: ACTIVITY_DATES' new dates (null: unchanged) and ITEM_DATES' new item dates (endDate above), and the items.
+  startDate?: string | null; items?: readonly WaitingChangeItem[] | null;
 };
 // What the drawing reads and changes of an activity.
 export type DrawnActivity = {
-  completed: boolean; endDate: string | null; facilitators: Roster; participants: Roster;
+  completed: boolean; startDate?: string | null; endDate: string | null; facilitators: Roster; participants: Roster;
   currentStudyItem: DrawnStudyItem | null; completedStudyItems: DrawnStudyItem[]; pendingChanges: readonly WaitingChange[];
 };
 
 // A change as the page sent it, without where it was sent (Omit taken over each kind of change in turn).
-type Sent = Extract<ActivityChangeBody, { action: 'add' | 'remove' | 'complete' | 'suspend' | 'correct' }>;
+type Sent = Extract<ActivityChangeBody, { action: 'add' | 'remove' | 'complete' | 'suspend' | 'correct'
+  | 'endedAdd' | 'endedRemove' | 'endedCurrent' | 'dates' | 'itemDates' | 'itemFacilitatorAdd' | 'itemFacilitatorRemove' }>;
 type Change = Sent extends infer C ? (C extends Sent ? Omit<C, 'nucleus' | 'activityId'> : never) : never;
 // A correction drawn from the server may also take someone off the item (completed null).
 export type DrawnChange = Exclude<Change, { action: 'correct' }> | (Omit<Extract<Change, { action: 'correct' }>, 'completed'> & { completed: boolean | null });
@@ -56,6 +64,14 @@ function completedItem(item: DrawnStudyItem, endDate: string, marks: Map<string,
   const completedCount = people.filter(p => p.completed).length + item.participants.others;
   return { ...item, endDate, completed: true, completedCount, participants: { ...item.participants, people } };
 }
+
+// The completed item named, by its start date when given (itemStart null: the name alone, cn: when it appears once).
+const itemAt = (items: DrawnStudyItem[], name: string, start: string | null) =>
+  items.findIndex(i => i.name === name && (start === null || i.startDate === start));
+const counted = (r: Roster) => r.people.filter(p => p.completed).length + r.others;
+// Each completed item changed by `f`; the rest as they were.
+const eachItem = (items: DrawnStudyItem[], pick: (at: number) => boolean, f: (i: DrawnStudyItem, at: number) => DrawnStudyItem) =>
+  items.map((i, at) => (pick(at) ? f(i, at) : i));
 
 // extra: what the drawn entry carries besides its name (a waiting add's canRemove, #635).
 export function applyChange<A extends DrawnActivity>(a: A, c: DrawnChange, name = '', extra: Partial<RosterPerson> = {}): A {
@@ -110,6 +126,48 @@ function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<Ro
       items[at] = { ...item, participants };
       return { ...a, completedStudyItems: items };
     }
+    case 'endedAdd': {
+      const key = rosterKey(c.role);
+      const facilitator = c.role === 'FACILITATOR';
+      const entry = (completed: boolean | null) => person(c.individualId, name, facilitator ? { coFacilitator: c.coFacilitator } : { completed });
+      // No items given: every completed item (cn: a class or group's every completed item; a finished circle's book).
+      const marks = new Map<number, boolean>();
+      if (c.items) for (const i of c.items) { const at = itemAt(a.completedStudyItems, i.studyItem, i.itemStart); if (at >= 0) marks.set(at, i.completed); }
+      const completedStudyItems = eachItem(a.completedStudyItems, at => (c.items ? marks.has(at) : true), (i, at) => {
+        if (facilitator) return { ...i, facilitators: withPerson(i.facilitators, entry(null)) };
+        const participants = withPerson(i.participants, entry(marks.get(at) ?? c.completed ?? true));
+        return { ...i, participants, completedCount: counted(participants) };
+      });
+      return { ...a, [key]: withPerson(a[key], entry(facilitator ? null : c.completed ?? true)), completedStudyItems };
+    }
+    case 'endedRemove': {
+      const key = rosterKey(c.role);
+      const keep = (p: RosterPerson) => p.individualId !== c.individualId;
+      const completedStudyItems = a.completedStudyItems.map(i => {
+        if (c.role === 'FACILITATOR') return { ...i, facilitators: without(i.facilitators, keep) };
+        const participants = without(i.participants, keep);
+        return { ...i, participants, completedCount: counted(participants) };
+      });
+      return { ...a, [key]: without(a[key], keep), completedStudyItems };
+    }
+    case 'endedCurrent': {
+      const key = rosterKey(c.role);
+      return { ...a, [key]: { ...a[key], people: a[key].people.map(p => (p.individualId === c.individualId ? { ...p, current: c.current } : p)) } };
+    }
+    case 'dates':
+      return { ...a, startDate: c.startDate ?? a.startDate ?? null, endDate: c.endDate ?? a.endDate };
+    case 'itemDates': {
+      const at = itemAt(a.completedStudyItems, c.studyItem, c.itemStart);
+      return { ...a, completedStudyItems: eachItem(a.completedStudyItems, i => i === at, i => ({ ...i, startDate: c.startDate, endDate: c.endDate })) };
+    }
+    case 'itemFacilitatorAdd':
+    case 'itemFacilitatorRemove': {
+      const at = itemAt(a.completedStudyItems, c.studyItem, c.itemStart);
+      const facilitators = (r: Roster) => (c.action === 'itemFacilitatorAdd'
+        ? withPerson(r, person(c.individualId, name, { coFacilitator: c.coFacilitator }))
+        : without(r, p => p.individualId !== c.individualId));
+      return { ...a, completedStudyItems: eachItem(a.completedStudyItems, i => i === at, i => ({ ...i, facilitators: facilitators(i.facilitators) })) };
+    }
   }
 }
 
@@ -135,6 +193,31 @@ function asDrawn(c: WaitingChange): { change: DrawnChange; name: string } | null
     case 'CORRECT':
       if (!c.item?.name || !c.item.startDate || !first?.individualId) return null;
       return { change: { action: 'correct', studyItem: c.item.name, itemStartDate: c.item.startDate, individualId: first.individualId, completed: first.completed }, name: first.name ?? '' };
+    case 'ENDED_ADD':
+    case 'ENDED_REMOVE':
+    case 'ENDED_CURRENT': {
+      if (!first?.individualId || !first.role) return null;
+      const who = { individualId: first.individualId, role: first.role };
+      if (c.kind === 'ENDED_REMOVE') return { change: { action: 'endedRemove', ...who }, name: '' };
+      if (c.kind === 'ENDED_CURRENT') return typeof first.current === 'boolean' ? { change: { action: 'endedCurrent', ...who, current: first.current }, name: '' } : null;
+      const items = (c.items ?? []).flatMap(i => (i.name ? [{ studyItem: i.name, itemStart: i.startDate, completed: i.completed ?? true }] : []));
+      return {
+        change: { action: 'endedAdd', ...who, coFacilitator: first.coFacilitator ?? false, items: items.length ? items : null, completed: null },
+        name: first.name ?? '',
+      };
+    }
+    case 'ACTIVITY_DATES':
+      return { change: { action: 'dates', startDate: c.startDate ?? null, endDate: c.endDate }, name: '' };
+    case 'ITEM_DATES':
+      if (!c.item?.name || !c.startDate || !c.endDate) return null;
+      return { change: { action: 'itemDates', studyItem: c.item.name, itemStart: c.item.startDate, startDate: c.startDate, endDate: c.endDate }, name: '' };
+    case 'ITEM_FACILITATOR': {
+      if (!c.item?.name || !first?.individualId) return null;
+      const item = { studyItem: c.item.name, itemStart: c.item.startDate, individualId: first.individualId };
+      return first.leaves
+        ? { change: { action: 'itemFacilitatorRemove', ...item }, name: '' }
+        : { change: { action: 'itemFacilitatorAdd', ...item, coFacilitator: first.coFacilitator ?? false }, name: first.name ?? '' };
+    }
     default:
       return null;
   }

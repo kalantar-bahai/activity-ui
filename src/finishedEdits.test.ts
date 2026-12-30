@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ACTIVITY_EDIT_REFUSALS, editActions, validateActivityDates } from './finishedEdits';
+import { ACTIVITY_EDIT_REFUSALS, editActions, endedRemovable, validateActivityDates } from './finishedEdits';
 
 describe('editActions', () => {
   const act = (over: object = {}) => ({ activityType: 'cc', completed: true, changeKinds: [], ...over }) as never;
@@ -55,5 +55,15 @@ describe('ACTIVITY_EDIT_REFUSALS', () => {
       'NO_CURRENT_MARK', 'START_AFTER_ITEM', 'END_BEFORE_ITEM', 'ITEM_OUTSIDE_ACTIVITY', 'CIRCLE_BOOK_DATES', 'NOT_YET_AVAILABLE', 'ITEM_NOT_ALL_COMPLETED']) {
       expect(ACTIVITY_EDIT_REFUSALS[code], code).toMatch(/\.$/);
     }
+  });
+});
+
+describe('endedRemovable', () => {
+  // Confirmed with cluster-notebook 2026-12-30: a record here, in SRP.
+  test('someone with a record here who is in SRP', () => {
+    expect(endedRemovable({ individualId: 'i1', inSrp: true })).toBe(true);
+    expect(endedRemovable({ individualId: 'i1' })).toBe(true);
+    expect(endedRemovable({ individualId: 'i1', inSrp: false })).toBe(false);
+    expect(endedRemovable({ individualId: null, inSrp: true })).toBe(false);
   });
 });

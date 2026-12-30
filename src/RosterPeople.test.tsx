@@ -39,6 +39,25 @@ describe('RosterPeople', () => {
   });
 });
 
+// #68: a finished activity's Current tick, where cluster-notebook gives canMarkCurrent.
+describe('RosterPeople Current', () => {
+  test('a "Current" tick only where canMarkCurrent, and only with onCurrent', () => {
+    const r = roster([person('Ada', { canMarkCurrent: true }), person('Ben', { canMarkCurrent: true, current: false }), person('Cara')]);
+    const html = render(<RosterPeople roster={r} onCurrent={() => {}} />);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-label="Ada Example current"[^>]*checked=""/);
+    expect(html).toMatch(/<input type="checkbox" aria-label="Ben Example current"(?![^>]*checked)[^>]*>/);
+    expect(html).toContain('>Current<');
+    expect(render(<RosterPeople roster={r} />)).not.toContain('checkbox');
+  });
+  test("an unticked tutor of a finished circle: one line on the book (owner, #68)", () => {
+    const r = roster([person('Ben', { canMarkCurrent: true, current: false })]);
+    expect(render(<RosterPeople roster={r} role="facilitator" code="sc" onCurrent={() => {}} />)).toContain('SRP no longer credits them for the book.');
+    expect(render(<RosterPeople roster={r} role="facilitator" code="cc" onCurrent={() => {}} />)).not.toContain('credits');
+    expect(render(<RosterPeople roster={roster([person('Ben', { canMarkCurrent: true })])} role="facilitator" code="sc" onCurrent={() => {}} />)).not.toContain('credits');
+  });
+});
+
 describe('AddPersonScreen', () => {
   test('titled by type, with the activity and the search', () => {
     const html = render(<AddPersonScreen owner={{ nucleus: 'N' }} role="FACILITATOR" code="jyg" title="Breezes, Maple Court" currentIds={[]}

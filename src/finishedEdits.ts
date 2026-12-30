@@ -2,6 +2,7 @@
 // PR #767). Owner: coordinators correct finished activities in both apps. What each control is offered, the dates
 // check before sending, and the words for cluster-notebook's refusals.
 import type { EndingActivity } from './ending';
+import type { RosterPerson } from './types';
 
 // Which edits the activity page offers. Owner (#68): a control shows only when its kind is in changeKinds (who may ask
 // is cluster-notebook's: an Administrator, or a CSO, CIC or CIC collaborator whose area holds the activity). The
@@ -21,6 +22,13 @@ export function editActions(a: Pick<EndingActivity, 'activityType' | 'completed'
     itemDates: a.activityType !== 'sc' && may('ITEM_DATES'),
     itemFacilitator: may('ITEM_FACILITATOR'),
   };
+}
+
+// Who a finished activity's "−" (ENDED_REMOVE), or a completed item's facilitator "−" (ITEM_FACILITATOR), is offered for.
+// Confirmed with cluster-notebook 2026-12-30: canRemove stays false there; anyone with a record here who is in SRP may
+// be taken off (others are refused).
+export function endedRemovable(p: Pick<RosterPerson, 'individualId' | 'inSrp'>): boolean {
+  return Boolean(p.individualId) && p.inSrp !== false;
 }
 
 // The dates screen's check before sending (cluster-notebook refuses the same as BAD_DATE). An open activity has no end.

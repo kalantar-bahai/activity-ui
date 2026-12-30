@@ -164,3 +164,63 @@ describe('the roster "−" (#58)', () => {
     expect(ALREADY_SENDING_TEXT).toBe("Already sent to SRP, so it can't be taken back now. The − comes back shortly.");
   });
 });
+
+// #68 (cn #767, e003434): changes to a finished activity, its dates and its completed items, drawn while they wait.
+describe('a finished activity’s waiting changes (#68)', () => {
+  const g1 = item('Grade 1', roster([['c', 'Cara Example']]), { startDate: '2025-09-07', endDate: '2026-05-30', completed: true, completedCount: 1 });
+  const g1b = item('Grade 1', roster([]), { startDate: '2024-09-01', endDate: '2025-05-30', completed: true, completedCount: 0, facilitators: roster([]) });
+  const ended: Activity = { ...act, completed: true, startDate: '2024-09-01', endDate: '2026-05-30', currentStudyItem: null, completedStudyItems: [g1, g1b] };
+  const show = (c: Partial<ActivityChange>) => shownActivity({ ...ended, pendingChanges: [sent(c)] });
+
+  test('ENDED_ADD: the roster, and each item listed with its mark', () => {
+    const a = show({ kind: 'ENDED_ADD', people: [p('z', 'Zed Newcomer', { leaves: false })], items: [{ name: 'Grade 1', startDate: '2025-09-07', completed: false }] });
+    expect(names(a.participants)).toContain('Zed Newcomer');
+    expect(a.completedStudyItems[0].participants.people.find(x => x.individualId === 'z')?.completed).toBe(false);
+    expect(names(a.completedStudyItems[1].participants)).not.toContain('Zed Newcomer');
+    const t = show({ kind: 'ENDED_ADD', people: [p('y', 'Yan Tutor', { role: 'FACILITATOR', coFacilitator: true, leaves: false })], items: [{ name: 'Grade 1', startDate: '2024-09-01', completed: null }] });
+    expect(t.facilitators.people.find(x => x.individualId === 'y')?.coFacilitator).toBe(true);
+    expect(names(t.completedStudyItems[1].facilitators)).toEqual(['Yan Tutor']);
+  });
+
+  test('ENDED_REMOVE: off the roster and every completed item', () => {
+    const a = show({ kind: 'ENDED_REMOVE', people: [p('c', 'Cara Example', { leaves: true })], items: [{ name: 'Grade 1', startDate: '2025-09-07', completed: null }] });
+    expect(names(a.participants)).not.toContain('Cara Example');
+    expect(a.completedStudyItems[0].participants.people).toEqual([]);
+    expect(a.completedStudyItems[0].completedCount).toBe(0);
+  });
+
+  test('ENDED_CURRENT: the new mark', () => {
+    const a = show({ kind: 'ENDED_CURRENT', people: [p('t1', 'Ada Example', { role: 'FACILITATOR', current: false })] });
+    expect(a.facilitators.people[0].current).toBe(false);
+  });
+
+  test('ACTIVITY_DATES: the new dates; null leaves one as it was', () => {
+    expect(show({ kind: 'ACTIVITY_DATES', startDate: '2024-08-15', endDate: null })).toMatchObject({ startDate: '2024-08-15', endDate: '2026-05-30' });
+    expect(show({ kind: 'ACTIVITY_DATES', startDate: null, endDate: '2026-06-10' })).toMatchObject({ startDate: '2024-09-01', endDate: '2026-06-10' });
+  });
+
+  test('ITEM_DATES: the item named by its dates as they stand', () => {
+    const a = show({ kind: 'ITEM_DATES', item: { name: 'Grade 1', startDate: '2024-09-01' }, startDate: '2024-09-03', endDate: '2025-06-01' });
+    expect(a.completedStudyItems[1]).toMatchObject({ startDate: '2024-09-03', endDate: '2025-06-01' });
+    expect(a.completedStudyItems[0]).toMatchObject({ startDate: '2025-09-07', endDate: '2026-05-30' });
+  });
+
+  test('ITEM_FACILITATOR: added, or taken off when they leave', () => {
+    const added = show({ kind: 'ITEM_FACILITATOR', item: { name: 'Grade 1', startDate: '2024-09-01' }, people: [p('y', 'Yan Tutor', { role: 'FACILITATOR', coFacilitator: false, leaves: false })] });
+    expect(names(added.completedStudyItems[1].facilitators)).toEqual(['Yan Tutor']);
+    const off = show({ kind: 'ITEM_FACILITATOR', item: { name: 'Grade 1', startDate: '2025-09-07' }, people: [p('t1', 'Ada Example', { role: 'FACILITATOR', coFacilitator: null, leaves: true })] });
+    expect(off.completedStudyItems[0].facilitators.people).toEqual([]);
+  });
+
+  test('sent by the app: an add with no items goes on every completed item; an item named once needs no start', () => {
+    const a = applyChange(ended, { action: 'endedAdd', individualId: 'z', role: 'PARTICIPANT', coFacilitator: false, items: null, completed: null }, 'Zed Newcomer');
+    expect(a.completedStudyItems.every(i => i.participants.people.some(x => x.individualId === 'z' && x.completed === true))).toBe(true);
+    const one = { ...ended, completedStudyItems: [g1] };
+    expect(applyChange(one, { action: 'itemDates', studyItem: 'Grade 1', itemStart: null, startDate: '2025-09-01', endDate: '2026-05-31' }).completedStudyItems[0].startDate).toBe('2025-09-01');
+  });
+
+  test('a record missing what it needs is not drawn', () => {
+    expect(show({ kind: 'ENDED_CURRENT', people: [p('t1', 'Ada Example', { current: null })] })).toEqual({ ...ended, pendingChanges: expect.any(Array) });
+    expect(show({ kind: 'ITEM_DATES', item: { name: 'Grade 1', startDate: '2024-09-01' }, startDate: null, endDate: null }).completedStudyItems).toEqual(ended.completedStudyItems);
+  });
+});
