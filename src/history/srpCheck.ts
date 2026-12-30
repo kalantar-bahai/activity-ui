@@ -43,6 +43,9 @@ export interface PersonSrpActivities {
   // Confirmed with cluster-notebook 2026-12-12 (#368): a FAILED check isn't asked again for 10 minutes from checkedAt;
   // retryAfter is set while that lasts, null once it may be asked again (and on every other status).
   retryAfter?: string | null;
+  // Confirmed with cluster-notebook 2026-12-30 (#791/#792; activity-ui #83): why a PENDING check is not being made.
+  // SRP_DAILY_LIMIT while the day's SRP searches hold it back; it goes on the next (UTC) day. Null otherwise.
+  waitingFor?: string | null;
   // From srp-client v0.35.4 (activity-ui #42; cluster-notebook to expose): records the check couldn't read, so the rest
   // still shows. count for everyone; records (section, SRP's label, our reason, names only) for Administrators and a CSO
   // of the person's cluster, else null.
@@ -61,7 +64,9 @@ const RETRY_MS = 2_000;
 
 export type SrpFollow = { s: PersonSrpActivities | null; error: string | null; gaveUp: boolean };
 
-const pending = (s: PersonSrpActivities | null) => s?.status === 'PENDING' || s?.status === 'RUNNING';
+// Held back by the day's SRP searches (#83): it won't move until tomorrow, so it is shown and not read again.
+export const srpCheckHeld = (s: PersonSrpActivities | null) => s?.status === 'PENDING' && s.waitingFor === 'SRP_DAILY_LIMIT';
+const pending = (s: PersonSrpActivities | null) => (s?.status === 'PENDING' || s?.status === 'RUNNING') && !srpCheckHeld(s);
 
 export async function followSrpCheck({ ask, read, wait, now, live, show }: {
   ask: () => Promise<SrpFollow>; read: () => Promise<SrpFollow>;
@@ -104,6 +109,7 @@ export const srpCheckPending = (s: PersonSrpActivities | null) => s?.status === 
 export function srpStatusText(s: PersonSrpActivities | null, now: Date): string {
   if (!s) return 'Checking SRP…';
   if (s.error === 'NOT_IN_SRP') return "This person isn't in SRP yet.";
+  if (srpCheckHeld(s)) return "SRP's daily limit is reached. Continues tomorrow.";
   if (s.status === 'PENDING' && !s.startedAt) {
     // A check normally starts within seconds; a longer wait means the worker is busy or suspended.
     const asked = agoText(s.requestedAt, now);

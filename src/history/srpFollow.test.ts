@@ -26,6 +26,13 @@ describe('followSrpCheck (#368)', () => {
     expect(h.counts().reads).toBe(2);
     expect(h.shown.at(-1)?.s?.status).toBe('FAILED');
   });
+  test("a check the day's limit holds (#83) is shown and not read again: it waits for tomorrow", async () => {
+    const held: SrpFollow = { s: { ...check('PENDING'), waitingFor: 'SRP_DAILY_LIMIT' }, error: null, gaveUp: false };
+    const h = harness([ok('PENDING')], [held, ok('DONE')]);
+    await followSrpCheck(h.deps);
+    expect(h.counts()).toMatchObject({ asks: 1, reads: 1 });
+    expect(h.shown.at(-1)).toMatchObject({ gaveUp: false, s: { waitingFor: 'SRP_DAILY_LIMIT' } });
+  });
   test('stops at DONE and at NOT_FOUND', async () => {
     for (const end of ['DONE', 'NOT_FOUND'] as const) {
       const h = harness([ok('PENDING')], [ok(end)]);
