@@ -39,7 +39,7 @@ export type DrawnActivity = {
 };
 
 // A change as the page sent it, without where it was sent (Omit taken over each kind of change in turn).
-type Sent = Extract<ActivityChangeBody, { action: 'add' | 'remove' | 'complete' | 'suspend' | 'correct'
+type Sent = Extract<ActivityChangeBody, { action: 'add' | 'remove' | 'deletePerson' | 'complete' | 'suspend' | 'correct'
   | 'endedAdd' | 'endedRemove' | 'endedCurrent' | 'dates' | 'itemDates' | 'itemFacilitatorAdd' | 'itemFacilitatorRemove' }>;
 type Change = Sent extends infer C ? (C extends Sent ? Omit<C, 'nucleus' | 'activityId'> : never) : never;
 // A correction drawn from the server may also take someone off the item (completed null).
@@ -100,6 +100,12 @@ function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<Ro
     case 'remove': {
       const key = rosterKey(c.role);
       return { ...a, [key]: without(a[key], p => p.individualId !== c.individualId), currentStudyItem: onItem(a.currentStudyItem, key, c.individualId, false, name, extra) };
+    }
+    case 'deletePerson': {
+      // Off the activity and its current item altogether, not unticked (Q69).
+      const key = rosterKey(c.role);
+      const off = (r: Roster) => without(r, p => p.individualId !== c.individualId);
+      return { ...a, [key]: off(a[key]), currentStudyItem: a.currentStudyItem && { ...a.currentStudyItem, [key]: off(a.currentStudyItem[key]) } };
     }
     case 'suspend': {
       const done = a.currentStudyItem ? [completedItem(a.currentStudyItem, c.endDate, new Map(a.currentStudyItem.participants.people.flatMap(p => (p.individualId ? [[p.individualId, false]] : []))))] : [];
@@ -194,6 +200,9 @@ function asDrawn(c: WaitingChange): { change: DrawnChange; name: string } | null
     case 'REMOVE_PERSON':
       if (!first?.individualId || !first.role) return null;
       return { change: { action: c.kind === 'ADD_PERSON' ? 'add' : 'remove', individualId: first.individualId, role: first.role }, name: first.name ?? '' };
+    case 'DELETE_PERSON':
+      if (!first?.individualId || !first.role) return null;
+      return { change: { action: 'deletePerson', individualId: first.individualId, role: first.role }, name: '' };
     case 'COMPLETE': {
       if (!c.endDate) return null;
       const marks = c.people.flatMap(p => (p.individualId && p.completed !== null ? [{ individualId: p.individualId, completed: p.completed }] : []));

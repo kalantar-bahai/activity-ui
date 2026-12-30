@@ -27,6 +27,9 @@ export type RosterPerson = {
   possibleMatch?: boolean;
   canRemove?: boolean;
   canMarkCurrent?: boolean;
+  // Confirmed with cluster-notebook 2026-12-30 (#782/#783): this caller may delete them, added by mistake
+  // (deletePersonFromActivity), on an open activity's roster or its current item's, when changeKinds has DELETE_PERSON.
+  canDelete?: boolean;
 };
 
 // The named people, then how many more there are that the caller can't see, or outside the region.
