@@ -102,10 +102,11 @@ function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<Ro
       return { ...a, [key]: without(a[key], p => p.individualId !== c.individualId), currentStudyItem: onItem(a.currentStudyItem, key, c.individualId, false, name, extra) };
     }
     case 'deletePerson': {
-      // Off the activity and its current item altogether, not unticked (Q69).
+      // Off the activity, its current item and every completed item altogether, not unticked (Q69; cluster-notebook #801).
       const key = rosterKey(c.role);
       const off = (r: Roster) => without(r, p => p.individualId !== c.individualId);
-      return { ...a, [key]: off(a[key]), currentStudyItem: a.currentStudyItem && { ...a.currentStudyItem, [key]: off(a.currentStudyItem[key]) } };
+      return { ...a, [key]: off(a[key]), currentStudyItem: a.currentStudyItem && { ...a.currentStudyItem, [key]: off(a.currentStudyItem[key]) },
+        completedStudyItems: a.completedStudyItems.map(i => ({ ...i, [key]: off(i[key]) })) };
     }
     case 'suspend': {
       const done = a.currentStudyItem ? [completedItem(a.currentStudyItem, c.endDate, new Map(a.currentStudyItem.participants.people.flatMap(p => (p.individualId ? [[p.individualId, false]] : []))))] : [];

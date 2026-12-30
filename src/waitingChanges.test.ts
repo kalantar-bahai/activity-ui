@@ -90,6 +90,12 @@ describe("shownActivity: the server's waiting changes drawn on the activity (#27
     expect(names(gone.currentStudyItem!.participants)).not.toContain('Cara Example');
     expect(gone.participants.total).toBe(3);
   });
+  test('a waiting DELETE_PERSON also takes them off every completed item (cluster-notebook #801)', () => {
+    const done = item('Grade 1', kids, { completed: true, endDate: '2026-06-01', startDate: '2025-09-01' });
+    const gone = shownActivity({ ...act, completedStudyItems: [done], pendingChanges: [sent({ kind: 'DELETE_PERSON', people: [p('c', 'Cara Example')] })] });
+    expect(names(gone.completedStudyItems[0].participants)).not.toContain('Cara Example');
+    expect(names(gone.completedStudyItems[0].participants)).toContain('Fern Example');
+  });
 
   test("done, refused or failed: the server's data stands", () => {
     for (const status of ['DONE', 'REFUSED', 'FAILED'] as const) {

@@ -27,7 +27,8 @@ export type RowChange =
   | { action: 'cancel'; changeId: string }
   | { action: 'correct'; activityId: string; studyItem: string; itemStartDate: string; individualId: string; completed: boolean }
   | { action: 'endedCurrent'; activityId: string; individualId: string; role: ActivityRole; current: boolean }
-  | { action: 'endedRemove'; activityId: string; individualId: string; role: ActivityRole };
+  | { action: 'endedRemove'; activityId: string; individualId: string; role: ActivityRole }
+  | { action: 'removeFromItem'; activityId: string; studyItem: string; itemStart: string | null; individualId: string; role: ActivityRole };
 
 export type RowsCheck = {
   label: 'Current' | 'Completed';
@@ -134,12 +135,18 @@ function finishedRows(a: RowsActivity, role: ActivityRole): RosterRows {
 // A class or group, open or finished (Q69 A; #86): the rows under completed item `index` (newest first, as
 // completedStudyItems).
 // Participants: Completed is their mark on that item (CORRECT), read only where it can't be changed. Facilitators: names
-// only until ITEM_CREDIT. No bin until cluster-notebook's item kind. Null for a circle or no such item.
+// only until ITEM_CREDIT (tutor Q70). The bin (cluster-notebook #801, removeFromStudyItem) takes someone off that item
+// only, and off the activity too if it was their last; offered where that row's canDelete. Null for a circle or no such item.
 export function itemRows(a: RowsActivity, index: number, role: ActivityRole): RosterRows | null {
   const item = a.completedStudyItems[index];
   if (a.activityType === 'sc' || !item) return null;
-  if (role === 'FACILITATOR') return { roster: item.facilitators, check: null, bin: null };
   const name = item.name, startDate = item.startDate;
+  const bin: RowsBin | null = name ? {
+    can: p => Boolean(p.individualId) && p.canDelete === true && !waits(a, p),
+    confirm: p => binConfirmText(personName(p) || 'them', a.activityType),
+    change: individualId => ({ action: 'removeFromItem', activityId: a.id, studyItem: name, itemStart: startDate, individualId, role }),
+  } : null;
+  if (role === 'FACILITATOR') return { roster: item.facilitators, check: null, bin };
   const kind = a.changeKinds.includes('CORRECT') && Boolean(name && startDate);
   const check: RowsCheck = {
     label: 'Completed',
@@ -148,5 +155,5 @@ export function itemRows(a: RowsActivity, index: number, role: ActivityRole): Ro
     show: () => true,
     change: (individualId, on) => ({ action: 'correct', activityId: a.id, studyItem: name!, itemStartDate: startDate!, individualId, completed: on }),
   };
-  return { roster: item.participants, check, bin: null };
+  return { roster: item.participants, check, bin };
 }
