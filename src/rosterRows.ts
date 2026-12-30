@@ -9,7 +9,8 @@
 // where it can't be changed.
 // Owner, tutor Q69 (all A), 2026-12-30: the open bin on every type deletes someone added by mistake from the activity
 // and every item they're on (DELETE_PERSON, where changeKinds has it and RosterPerson.canDelete). A finished class or
-// group has no rows of its own (null here): each completed item has its rows (itemRows), with no Current. The item bin
+// group has no rows of its own (null here): each completed item has its rows (itemRows), with no Current; an open
+// one's earlier items have the same (#86). The item bin
 // and a facilitator's credit box (ITEM_CREDIT) wait for cluster-notebook's kinds.
 import { allowedActions } from './ending';
 import { endedRemovable } from './finishedEdits';
@@ -130,12 +131,13 @@ function finishedRows(a: RowsActivity, role: ActivityRole): RosterRows {
   return { roster, check, bin };
 }
 
-// A finished class or group (Q69 A): the rows under completed item `index` (newest first, as completedStudyItems).
+// A class or group, open or finished (Q69 A; #86): the rows under completed item `index` (newest first, as
+// completedStudyItems).
 // Participants: Completed is their mark on that item (CORRECT), read only where it can't be changed. Facilitators: names
-// only until ITEM_CREDIT. No bin until cluster-notebook's item kind. Null for a circle, an open activity or no such item.
+// only until ITEM_CREDIT. No bin until cluster-notebook's item kind. Null for a circle or no such item.
 export function itemRows(a: RowsActivity, index: number, role: ActivityRole): RosterRows | null {
   const item = a.completedStudyItems[index];
-  if (!a.completed || a.activityType === 'sc' || !item) return null;
+  if (a.activityType === 'sc' || !item) return null;
   if (role === 'FACILITATOR') return { roster: item.facilitators, check: null, bin: null };
   const name = item.name, startDate = item.startDate;
   const kind = a.changeKinds.includes('CORRECT') && Boolean(name && startDate);
