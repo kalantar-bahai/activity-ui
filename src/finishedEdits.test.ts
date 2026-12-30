@@ -52,7 +52,7 @@ describe('ACTIVITY_EDIT_REFUSALS', () => {
     expect(ACTIVITY_EDIT_REFUSALS.CHANGE_PENDING).toBe("Another change is waiting for SRP. Try again once it's done.");
     expect(ACTIVITY_EDIT_REFUSALS.BAD_DATE).toBe("Dates can't be in the future, and the end can't be before the start.");
     for (const code of ['ALREADY_ON_ACTIVITY', 'NOT_ON_ACTIVITY', 'NOT_ON_ITEM', 'NO_SUCH_ITEM', 'NO_CHANGE', 'ACTIVITY_NOT_COMPLETED',
-      'NO_CURRENT_MARK', 'START_AFTER_ITEM', 'END_BEFORE_ITEM', 'ITEM_OUTSIDE_ACTIVITY', 'CIRCLE_BOOK_DATES', 'NOT_YET_AVAILABLE']) {
+      'NO_CURRENT_MARK', 'START_AFTER_ITEM', 'END_BEFORE_ITEM', 'ITEM_OUTSIDE_ACTIVITY', 'CIRCLE_BOOK_DATES', 'NOT_YET_AVAILABLE', 'ITEM_NOT_ALL_COMPLETED']) {
       expect(ACTIVITY_EDIT_REFUSALS[code], code).toMatch(/\.$/);
     }
   });

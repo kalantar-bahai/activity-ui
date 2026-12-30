@@ -52,4 +52,6 @@ export const ACTIVITY_EDIT_REFUSALS: Record<string, string> = {
   ITEM_OUTSIDE_ACTIVITY: "Its dates must be within the activity's.",
   CIRCLE_BOOK_DATES: "Change the circle's own dates instead.",
   NOT_YET_AVAILABLE: 'Not available yet.',
+  // Confirmed with cluster-notebook 2026-12-30: SRP changes an item's dates only when everyone on it completed it.
+  ITEM_NOT_ALL_COMPLETED: "Its dates change only once everyone on it is marked completed. Mark them, or take off whoever didn't finish.",
 };
