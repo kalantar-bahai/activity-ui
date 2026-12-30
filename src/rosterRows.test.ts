@@ -126,7 +126,7 @@ describe('rosterRows: classes and groups (Q69)', () => {
   });
 });
 
-describe('itemRows: a finished class or group, under each completed item (Q69 A)', () => {
+describe('itemRows: a class or group, under each completed item (Q69 A, #86)', () => {
   const grade2 = book({ name: 'Grade 2', startDate: '2025-09-01', endDate: '2026-06-01', completed: true,
     facilitators: roster([p('t')]), participants: roster([p('a', { completed: true }), p('c', { completed: false })]) });
   const cc = (over: Partial<RowsActivity> = {}) => finished({ activityType: 'cc', completedStudyItems: [finishedBook, grade2], ...over });
@@ -153,10 +153,18 @@ describe('itemRows: a finished class or group, under each completed item (Q69 A)
     expect(rows.check!.can(p('a', { individualId: null }))).toBe(false);
     expect(itemRows(cc({ pendingChanges: [change('CORRECT', 'PENDING', 'c')] }), 1, 'PARTICIPANT')!.check!.can(p('c'))).toBe(false);
   });
-  test('no such item, an open activity, or a circle: null', () => {
+  test("an open class's or group's earlier items too (#86): the same rows", () => {
+    const going = open({ activityType: 'jyg', completedStudyItems: [grade2] });
+    const rows = itemRows(going, 0, 'PARTICIPANT')!;
+    expect(rows.roster.people.map(x => x.individualId)).toEqual(['a', 'c']);
+    expect(rows.check!.change('c', true)).toEqual({ action: 'correct', activityId: 'act', studyItem: 'Grade 2', itemStartDate: '2025-09-01', individualId: 'c', completed: true });
+    expect(itemRows(going, 0, 'FACILITATOR')!.check).toBeNull();
+  });
+  test('no such item, or a circle: null', () => {
     expect(itemRows(cc(), 5, 'PARTICIPANT')).toBeNull();
     expect(itemRows(open({ activityType: 'cc' }), 0, 'PARTICIPANT')).toBeNull();
     expect(itemRows(finished(), 0, 'PARTICIPANT')).toBeNull();
+    expect(itemRows(open({ completedStudyItems: [finishedBook] }), 0, 'PARTICIPANT')).toBeNull();
   });
 });
 
