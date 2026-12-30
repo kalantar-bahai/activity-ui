@@ -90,6 +90,15 @@ describe("shownActivity: the server's waiting changes drawn on the activity (#27
     expect(names(gone.currentStudyItem!.participants)).not.toContain('Cara Example');
     expect(gone.participants.total).toBe(3);
   });
+  test('each change the item bin can queue takes them off that item while it waits (cluster-notebook #801)', () => {
+    const done = item('Grade 1', kids, { completed: true, endDate: '2026-06-01', startDate: '2025-09-01' });
+    const ended = { ...act, completed: true, currentStudyItem: null, completedStudyItems: [done] };
+    const on = { item: { name: 'Grade 1', startDate: '2025-09-01' } };
+    const off = (c: Partial<ActivityChange>) => shownActivity({ ...ended, pendingChanges: [sent(c)] }).completedStudyItems[0];
+    expect(names(off({ kind: 'CORRECT', ...on, people: [p('c', 'Cara Example', { completed: null })] }).participants)).not.toContain('Cara Example');
+    expect(names(off({ kind: 'ITEM_FACILITATOR', ...on, people: [p('t1', 'Ada Example', { role: 'FACILITATOR', leaves: true })] }).facilitators)).toEqual([]);
+    expect(names(off({ kind: 'ENDED_REMOVE', people: [p('c', 'Cara Example')] }).participants)).not.toContain('Cara Example');
+  });
   test('a waiting DELETE_PERSON also takes them off every completed item (cluster-notebook #801)', () => {
     const done = item('Grade 1', kids, { completed: true, endDate: '2026-06-01', startDate: '2025-09-01' });
     const gone = shownActivity({ ...act, completedStudyItems: [done], pendingChanges: [sent({ kind: 'DELETE_PERSON', people: [p('c', 'Cara Example')] })] });

@@ -150,7 +150,7 @@ describe('itemRows: a class or group, under each completed item (Q69 A, #86)', (
       expect(rows.bin!.can(p('a', { canDelete: true }))).toBe(true);
       expect(rows.bin!.can(p('a'))).toBe(false);
       expect(rows.bin!.can(p('a', { canDelete: true, individualId: null }))).toBe(false);
-      expect(rows.bin!.confirm(p('a', { canDelete: true }))).toBe('Delete A Example from this class? Only if they were added by mistake. To show they stopped coming, untick instead.');
+      expect(rows.bin!.confirm(p('a', { canDelete: true }))).toBe('Delete A Example from Grade 2? Only if they were added by mistake.');
       expect(rows.bin!.change('a')).toEqual({ action: 'removeFromItem', activityId: 'act', studyItem: 'Grade 2', itemStart: '2025-09-01', individualId: 'a', role });
     }
     expect(itemRows(cc({ pendingChanges: [change('CORRECT', 'PENDING', 'a')] }), 1, 'PARTICIPANT')!.bin!.can(p('a', { canDelete: true }))).toBe(false);

@@ -52,6 +52,11 @@ const ACTIVITY_NOUN: Record<ActivityTypeCode, string> = { sc: 'circle', jyg: 'gr
 export function binConfirmText(name: string, code: ActivityTypeCode | null | undefined): string {
   return `Delete ${name} from this ${ACTIVITY_NOUN[code ?? 'cc'] ?? 'activity'}? Only if they were added by mistake. To show they stopped coming, untick instead.`;
 }
+// The bin under a completed item (cluster-notebook #801; coordinator 2026-12-30): no "untick", which means "not
+// completed" there.
+export function itemBinConfirmText(name: string, item: string): string {
+  return `Delete ${name} from ${item}? Only if they were added by mistake.`;
+}
 export function binLabel(name: string): string {
   return `Delete ${name}`;
 }

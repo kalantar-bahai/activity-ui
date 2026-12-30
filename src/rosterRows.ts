@@ -17,7 +17,7 @@ import { endedRemovable } from './finishedEdits';
 import { personName } from './roster';
 import type { ActivityRole, ActivityTypeCode, Roster, RosterPerson } from './types';
 import { cancellableAdd, endedRemoveChange, rosterRemoveChange, type DrawnActivity } from './waitingChanges';
-import { binConfirmText } from './words';
+import { binConfirmText, itemBinConfirmText } from './words';
 
 export type RowsActivity = DrawnActivity & { id: string; activityType: ActivityTypeCode; changeKinds: readonly string[] };
 
@@ -143,7 +143,7 @@ export function itemRows(a: RowsActivity, index: number, role: ActivityRole): Ro
   const name = item.name, startDate = item.startDate;
   const bin: RowsBin | null = name ? {
     can: p => Boolean(p.individualId) && p.canDelete === true && !waits(a, p),
-    confirm: p => binConfirmText(personName(p) || 'them', a.activityType),
+    confirm: p => itemBinConfirmText(personName(p) || 'them', name),
     change: individualId => ({ action: 'removeFromItem', activityId: a.id, studyItem: name, itemStart: startDate, individualId, role }),
   } : null;
   if (role === 'FACILITATOR') return { roster: item.facilitators, check: null, bin };
