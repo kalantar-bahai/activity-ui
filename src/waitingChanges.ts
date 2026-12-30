@@ -138,7 +138,9 @@ function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<Ro
         const participants = withPerson(i.participants, entry(marks.get(at) ?? c.completed ?? true));
         return { ...i, participants, completedCount: counted(participants) };
       });
-      return { ...a, [key]: withPerson(a[key], entry(facilitator ? null : c.completed ?? true)), completedStudyItems };
+      // The roster's mark (#75): as sent, or from the items (completed only if every one is), else completed.
+      const rosterMark = c.completed ?? (c.items?.length ? c.items.every(i => i.completed) : true);
+      return { ...a, [key]: withPerson(a[key], entry(facilitator ? null : rosterMark)), completedStudyItems };
     }
     case 'endedRemove': {
       const key = rosterKey(c.role);
@@ -231,15 +233,20 @@ export function shownActivity<A extends DrawnActivity>(a: A): A {
     .reduce((shown, c) => {
       const d = asDrawn(c);
       // A waiting add can be taken back (cancelled) only while PENDING; once SENDING, its "−" waits for the re-read (#635).
+      // A finished activity's "−" goes by endedRemovable, not canRemove (#75).
       return d ? applyChange(shown, d.change, d.name, c.kind === 'ADD_PERSON' ? { canRemove: c.status === 'PENDING' } : {}) : shown;
     }, a);
 }
+
+// The kinds of waiting add a "−" cancels: an open activity's, and a finished one's (#75; confirmed with cluster-notebook
+// 2026-12-30: cancelActivityChange takes a PENDING ENDED_ADD, ALREADY_SENDING once claimed).
+const ADDS = new Set(['ADD_PERSON', 'ENDED_ADD']);
 
 // The waiting add of this person in this role that can still be cancelled (PENDING, not yet sent), or null (#635).
 // Confirmed with cluster-notebook 2026-12-29: cancelActivityChange needs only the right to make the change, not canRemove;
 // once sending it is refused (ALREADY_SENDING), and a remove is refused (NOT_ON_ITEM) until the add is done.
 export function cancellableAdd(a: Pick<DrawnActivity, 'pendingChanges'>, individualId: string, role: ActivityRole): string | null {
-  const c = a.pendingChanges.find(x => x.kind === 'ADD_PERSON' && x.status === 'PENDING'
+  const c = a.pendingChanges.find(x => ADDS.has(x.kind) && x.status === 'PENDING'
     && x.people[0]?.individualId === individualId && x.people[0]?.role === role);
   return c?.id ?? null;
 }
@@ -250,6 +257,14 @@ export function rosterRemoveChange(a: Pick<DrawnActivity, 'pendingChanges'> & { 
   { action: 'cancel'; changeId: string } | { action: 'remove'; activityId: string; individualId: string; role: ActivityRole } {
   const changeId = cancellableAdd(a, individualId, role);
   return changeId ? { action: 'cancel', changeId } : { action: 'remove', activityId: a.id, individualId, role };
+}
+
+// What a finished activity's "−" asks for (#75): a person whose add still waits is taken off by cancelling it (until then
+// cluster-notebook refuses a remove of them, NOT_ON_ACTIVITY); anyone else by removeFromEndedActivity.
+export function endedRemoveChange(a: Pick<DrawnActivity, 'pendingChanges'> & { id: string }, individualId: string, role: ActivityRole):
+  { action: 'cancel'; changeId: string } | { action: 'endedRemove'; activityId: string; individualId: string; role: ActivityRole } {
+  const changeId = cancellableAdd(a, individualId, role);
+  return changeId ? { action: 'cancel', changeId } : { action: 'endedRemove', activityId: a.id, individualId, role };
 }
 
 // cluster-notebook's refusal of a cancel that came too late, and what the user is told. The app re-reads after it, so
