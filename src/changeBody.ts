@@ -31,6 +31,8 @@ export type ActivityChangeBody = Base & (
   | { action: 'itemDates'; activityId: string; studyItem: string; itemStart: string | null; startDate: string; endDate: string }
   | { action: 'itemFacilitatorAdd'; activityId: string; studyItem: string; itemStart: string | null; individualId: string; coFacilitator: boolean }
   | { action: 'itemFacilitatorRemove'; activityId: string; studyItem: string; itemStart: string | null; individualId: string }
+  // The bin under a completed item (cluster-notebook #801): off that item only, and off the activity too if it was their last.
+  | { action: 'removeFromItem'; activityId: string; studyItem: string; itemStart: string | null; individualId: string; role: ActivityRole }
 );
 
 // A completed grade or text someone is put on when added to a finished class or group, and whether they completed it.
@@ -63,7 +65,7 @@ export function parseActivityChange(body: unknown): Result {
   const fail = (error: string): Result => ({ ok: false, error });
   const done = (value: ActivityChangeBody): Result => ({ ok: true, value });
   const activityId = text(b.activityId);
-  const needsActivity = ['add', 'remove', 'deletePerson', 'complete', 'suspend', 'correct', 'endedAdd', 'endedRemove', 'endedCurrent', 'dates', 'itemDates', 'itemFacilitatorAdd', 'itemFacilitatorRemove'].includes(String(b.action));
+  const needsActivity = ['add', 'remove', 'deletePerson', 'complete', 'suspend', 'correct', 'endedAdd', 'endedRemove', 'endedCurrent', 'dates', 'itemDates', 'itemFacilitatorAdd', 'itemFacilitatorRemove', 'removeFromItem'].includes(String(b.action));
   if (needsActivity && !activityId) return fail('Missing activity');
 
   switch (b.action) {
@@ -151,6 +153,14 @@ export function parseActivityChange(body: unknown): Result {
       if (b.action === 'itemFacilitatorRemove') return done({ ...item, action: 'itemFacilitatorRemove', individualId });
       if (typeof b.coFacilitator !== 'boolean') return fail('Invalid people');
       return done({ ...item, action: 'itemFacilitatorAdd', individualId, coFacilitator: b.coFacilitator });
+    }
+    case 'removeFromItem': {
+      const studyItem = text(b.studyItem), individualId = text(b.individualId), r = role(b.role);
+      if (!studyItem) return fail('Missing study item');
+      if (!maybeDate(b.itemStart)) return fail('Invalid date');
+      if (!individualId) return fail('Missing person');
+      if (!r) return fail('Invalid role');
+      return done({ ...owner, action: 'removeFromItem', activityId: activityId!, studyItem, itemStart: orNull(b.itemStart), individualId, role: r });
     }
     case 'cancel':
     case 'dismiss': {

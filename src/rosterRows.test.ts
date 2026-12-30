@@ -137,13 +137,23 @@ describe('itemRows: a class or group, under each completed item (Q69 A, #86)', (
     expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
     expect(rows.check!.can(p('c'))).toBe(true);
     expect(rows.check!.change('c', true)).toEqual({ action: 'correct', activityId: 'act', studyItem: 'Grade 2', itemStartDate: '2025-09-01', individualId: 'c', completed: true });
-    expect(rows.bin).toBeNull();
+    expect(rows.bin!.can(p('c'))).toBe(false);
   });
-  test('facilitators: names only, no box and no bin (ITEM_CREDIT and the item bin come later)', () => {
+  test('facilitators: names, no box (ITEM_CREDIT waits, tutor Q70)', () => {
     const rows = itemRows(cc(), 1, 'FACILITATOR')!;
     expect(rows.roster.people.map(x => x.individualId)).toEqual(['t']);
     expect(rows.check).toBeNull();
-    expect(rows.bin).toBeNull();
+  });
+  test("the item bin (cluster-notebook #801): where that row's canDelete, for either role, after the one line", () => {
+    for (const role of ['PARTICIPANT', 'FACILITATOR'] as const) {
+      const rows = itemRows(cc(), 1, role)!;
+      expect(rows.bin!.can(p('a', { canDelete: true }))).toBe(true);
+      expect(rows.bin!.can(p('a'))).toBe(false);
+      expect(rows.bin!.can(p('a', { canDelete: true, individualId: null }))).toBe(false);
+      expect(rows.bin!.confirm(p('a', { canDelete: true }))).toBe('Delete A Example from Grade 2? Only if they were added by mistake.');
+      expect(rows.bin!.change('a')).toEqual({ action: 'removeFromItem', activityId: 'act', studyItem: 'Grade 2', itemStart: '2025-09-01', individualId: 'a', role });
+    }
+    expect(itemRows(cc({ pendingChanges: [change('CORRECT', 'PENDING', 'a')] }), 1, 'PARTICIPANT')!.bin!.can(p('a', { canDelete: true }))).toBe(false);
   });
   test('read only without CORRECT, for someone with no record, or while their change waits', () => {
     const none = itemRows(cc({ changeKinds: [] }), 1, 'PARTICIPANT')!;
@@ -173,7 +183,8 @@ describe('RowChange is a change the app may send (#77)', () => {
     const { parseActivityChange } = await import('./changeBody');
     const rows = rosterRows(finished(), 'PARTICIPANT')!;
     for (const c of [rows.check!.change('b', true), rows.bin!.change('a'), rosterRows(finished(), 'FACILITATOR')!.check!.change('t', false), rosterRows(open(), 'PARTICIPANT')!.check!.change('a', false),
-      rosterRows(open({ changeKinds: [...ALL, 'DELETE_PERSON'] }), 'PARTICIPANT')!.bin!.change('a')]) {
+      rosterRows(open({ changeKinds: [...ALL, 'DELETE_PERSON'] }), 'PARTICIPANT')!.bin!.change('a'),
+      itemRows(finished({ activityType: 'cc' }), 0, 'FACILITATOR')!.bin!.change('t')]) {
       expect(parseActivityChange({ nucleus: 'Nucleus A', ...c })).toEqual({ ok: true, value: { nucleus: 'Nucleus A', ...c } });
     }
   });
