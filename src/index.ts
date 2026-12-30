@@ -25,7 +25,7 @@ export { FindPicker } from './FindPicker';
 export { findRows, flatOptions } from './findOptions';
 export type { FindGroup, FindOption } from './findOptions';
 export { default as PersonSearch, ActivityPersonSearch } from './PersonSearch';
-export { RosterPeople, removable } from './RosterPeople';
+export { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable } from './RosterPeople';
 // Changes waiting for SRP, drawn on the activity, and the "−" that cancels a waiting add (#58).
 export * from './waitingChanges';
 export { ENDED_REMOVE_CONFIRM, RemoveButton, RemoveConfirm } from './RemoveButton';

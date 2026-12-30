@@ -61,5 +61,9 @@ export const ACTIVITY_EDIT_REFUSALS: Record<string, string> = {
   CIRCLE_BOOK_DATES: "Change the circle's own dates instead.",
   NOT_YET_AVAILABLE: 'Not available yet.',
   // Confirmed with cluster-notebook 2026-12-30: SRP changes an item's dates only when everyone on it completed it.
+  // Confirmed with cluster-notebook 2026-12-30 (#73): changing a finished circle's tutor's Current mark is switched off
+  // there (it also sets their credit for the book); canMarkCurrent is false then, so this shows only if it was switched
+  // off while the page was open.
+  SC_TUTOR_CURRENT_HELD: "A tutor's Current mark can't be changed here now. Ask an Administrator to change it in SRP.",
   ITEM_NOT_ALL_COMPLETED: "Its dates change only once everyone on it is marked completed. Mark them, or take off whoever didn't finish.",
 };
