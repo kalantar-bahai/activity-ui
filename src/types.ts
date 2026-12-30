@@ -13,7 +13,8 @@ export type AgeCategory = 'CHILD' | 'JUNIOR_YOUTH' | 'YOUTH' | 'ADULT';
 
 // One person on a roster. individualId is null for someone SRP lists whom we hold no record of. `current` is false
 // once they stopped coming (null: read as current). canRemove: cluster-notebook says this caller may take them off
-// (cn #626); the "−" shows only when it is true.
+// (cn #626); the "−" shows only when it is true. canMarkCurrent: this caller may change `current` on a finished
+// activity (cn #767, ENDED_CURRENT).
 export type RosterPerson = {
   individualId: string | null;
   firstName: string | null;
@@ -25,6 +26,7 @@ export type RosterPerson = {
   inSrp?: boolean;
   possibleMatch?: boolean;
   canRemove?: boolean;
+  canMarkCurrent?: boolean;
 };
 
 // The named people, then how many more there are that the caller can't see, or outside the region.

@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { useActivityUi } from './context';
 import { othersLines, personName, removeLabel } from './roster';
 import { RemoveButton } from './RemoveButton';
-import type { ActivityTypeCode, Roster } from './types';
+import type { ActivityTypeCode, Roster, RosterPerson } from './types';
 
 const MUTED: CSSProperties = { fontSize: 13, color: '#718096' };
 
@@ -15,10 +15,15 @@ export function removable(p: Roster['people'][number]): boolean {
   return p.canRemove === true && Boolean(p.individualId);
 }
 
+// Owner (#68): unticking a finished circle's tutor takes the book's credit from them in SRP; one line says so.
+const NO_CREDIT = 'SRP no longer credits them for the book.';
+
 // Named people, one per line (✓ completed, ✗ not, when `marks`), then who else there is. With `onRemove`, a round
-// "−" beside each person cluster-notebook says the caller may take off.
-export function RosterPeople({ roster, marks = false, onRemove, role = 'participant', code }: {
-  roster: Roster; marks?: boolean; onRemove?: (id: string) => void; role?: 'facilitator' | 'participant'; code?: ActivityTypeCode;
+// "−" beside each person cluster-notebook says the caller may take off; `canRemove` overrides that test where the app
+// knows better (a finished activity's roster, #68). With `onCurrent`, a "Current" tick where canMarkCurrent (#68).
+export function RosterPeople({ roster, marks = false, onRemove, canRemove = removable, onCurrent, role = 'participant', code }: {
+  roster: Roster; marks?: boolean; onRemove?: (id: string) => void; canRemove?: (p: RosterPerson) => boolean;
+  onCurrent?: (id: string, current: boolean) => void; role?: 'facilitator' | 'participant'; code?: ActivityTypeCode;
 }) {
   const { PersonName } = useActivityUi();
   const others = othersLines(roster);
@@ -29,12 +34,25 @@ export function RosterPeople({ roster, marks = false, onRemove, role = 'particip
         const name = personName(p) || 'Someone';
         const mark = marks && p.completed !== null ? (p.completed ? ' ✓' : ' ✗') : '';
         const label = removeLabel(name, role, code);
+        const tick = onCurrent && p.canMarkCurrent === true && p.individualId;
+        const current = p.current !== false;
         return (
-          <div key={p.individualId ?? `srp-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove ? 44 : undefined }}>
-            <span><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />{mark}</span>
-            {onRemove && removable(p) && (
-              <RemoveButton label={label} onClick={() => onRemove(p.individualId!)} />
-            )}
+          <div key={p.individualId ?? `srp-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove || tick ? 44 : undefined }}>
+            <span style={{ display: 'flex', flexDirection: 'column' }}>
+              <span><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />{mark}</span>
+              {tick && !current && role === 'facilitator' && code === 'sc' && <span style={MUTED}>{NO_CREDIT}</span>}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {tick && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, fontSize: 13, color: '#4a5568' }}>
+                  <input type="checkbox" aria-label={`${name} current`} checked={current} onChange={e => onCurrent(p.individualId!, e.target.checked)} style={{ width: 20, height: 20 }} />
+                  Current
+                </label>
+              )}
+              {onRemove && canRemove(p) && (
+                <RemoveButton label={label} onClick={() => onRemove(p.individualId!)} />
+              )}
+            </span>
           </div>
         );
       })}

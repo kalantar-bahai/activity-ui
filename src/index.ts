@@ -8,6 +8,7 @@ export { parseActivityChange } from './changeBody';
 export type { ActivityChangeBody, EndedItem } from './changeBody';
 // Editing a finished activity, an activity's dates and a completed item (#68).
 export * from './finishedEdits';
+export { ActivityDatesFlow, datesChange, type DatedActivity } from './FinishedFlows';
 export { ActivityUiProvider, useActivityUi } from './context';
 export type { AfterCreateProps, ArchivedBannerProps, CompletionGuideProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, SrpCheckAnswer, PersonLineProps, PersonNameProps, ScreenProps } from './context';
 export { default as FlowScreen, leaveGuard } from './FlowScreen';
