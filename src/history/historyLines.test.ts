@@ -83,6 +83,12 @@ describe('historyStatus: the one line under the list, no SRP in it', () => {
     expect(st(done(check({ status: 'FAILED', retryAfter: '2026-12-25T12:04:00Z' })))).toEqual({ text: "Couldn't check. You can try again in 4 min.", tryAgain: false, alert: false });
     expect(st({ s: null, error: "Couldn't check.", gaveUp: false })).toEqual({ text: "Couldn't check.", tryAgain: true, alert: true });
   });
+  test("held by the day's limit (#83): waits for tomorrow, not stuck or failed", () => {
+    const held = done(check({ status: 'PENDING', startedAt: null, checkedAt: null, waitingFor: 'SRP_DAILY_LIMIT' }));
+    expect(st(held)).toEqual({ text: "Today's limit is reached. Continues tomorrow.", tryAgain: false, alert: false });
+    expect(historyStatus(held, now, { retry: 'auto' }).text).toBe("Today's limit is reached. Continues tomorrow.");
+    expect(st(done(check({ status: 'PENDING', startedAt: null, waitingFor: null }))).text).toBe('Looking for additional records…');
+  });
   test('gave up: Still looking., with Try again', () => {
     expect(st({ s: check({ status: 'RUNNING' }), error: null, gaveUp: true })).toEqual({ text: 'Still looking.', tryAgain: true, alert: false });
   });

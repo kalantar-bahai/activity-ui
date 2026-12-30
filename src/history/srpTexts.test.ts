@@ -22,6 +22,10 @@ describe('srpStatusText', () => {
     expect(srpStatusText(check({ status: 'PENDING', startedAt: null, checkedAt: null, requestedAt: '2026-12-06T19:48:00Z' }), now))
       .toBe('Checking SRP… waiting for the worker (asked 12 min ago)');
   });
+  it("says when SRP's daily limit holds the check (#83)", () => {
+    expect(srpStatusText(check({ status: 'PENDING', startedAt: null, checkedAt: null, requestedAt: '2026-12-06T19:00:00Z', waitingFor: 'SRP_DAILY_LIMIT' }), now))
+      .toBe("SRP's daily limit is reached. Continues tomorrow.");
+  });
   it('says when SRP was checked', () => {
     expect(srpStatusText(check(), now)).toBe('Checked in SRP 9 min ago');
   });

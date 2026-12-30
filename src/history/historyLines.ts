@@ -3,7 +3,7 @@
 // goes. Every word is in HISTORY_WORDS.
 import { ACTIVITY_TYPE_NAMES, FACILITATES_ICON, PARTICIPATES_ICON, recordLine, type ActivityLine, type ActivityRecord } from './activityRecord';
 import { formatActivityDate } from '../dates';
-import { agoText, canRetrySrpCheck, sinceText, type SrpActivityEntry, type SrpBookRecord, type SrpFollow } from './srpCheck';
+import { agoText, canRetrySrpCheck, sinceText, srpCheckHeld, type SrpActivityEntry, type SrpBookRecord, type SrpFollow } from './srpCheck';
 
 export const HISTORY_WORDS = {
   looking: 'Looking for additional records…',
@@ -13,6 +13,7 @@ export const HISTORY_WORDS = {
   willTryAgain: (when: string) => `Couldn't check. Will try again ${when}.`,
   today: 'today', tomorrow: 'tomorrow', at: 'at',
   gaveUp: 'Still looking.',
+  held: "Today's limit is reached. Continues tomorrow.",
   notInOurLists: (place: string) => (place ? `${place} · not in our lists` : 'not in our lists'),
   notOnOurList: (since: string) => `not on our list (read ${since})`,
   unreadable: (n: number) => (n === 1 ? "1 record couldn't be read." : `${n} records couldn't be read.`),
@@ -99,6 +100,7 @@ export function historyStatus(state: SrpFollow, now: Date, { retry = 'manual', t
   if (state.error) return { text: state.error, tryAgain: manual, alert: true };
   const s = state.s;
   if (state.gaveUp) return { text: HISTORY_WORDS.gaveUp, tryAgain: manual, alert: false };
+  if (srpCheckHeld(s)) return { text: HISTORY_WORDS.held, tryAgain: false, alert: false };
   if (!s || s.status === 'PENDING' || s.status === 'RUNNING') return { text: HISTORY_WORDS.looking, tryAgain: false, alert: false };
   if (s.error === 'NOT_IN_SRP' || s.status === 'NOT_FOUND') return { text: null, tryAgain: false, alert: false };
   if (s.status === 'FAILED' && !manual) {
