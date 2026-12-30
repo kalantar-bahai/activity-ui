@@ -16,7 +16,22 @@ export function removable(p: Roster['people'][number]): boolean {
 }
 
 // Owner (#68): unticking a finished circle's tutor takes the book's credit from them in SRP; one line says so.
-const NO_CREDIT = 'SRP no longer credits them for the book.';
+export const NO_CREDIT_TEXT = 'SRP no longer credits them for the book.';
+
+// A finished activity's "Current" tick, 44px to tap (#68), exported for an app that draws its own rows (#73). With
+// noCredit (a finished circle's tutor), one line under it once unticked.
+export function CurrentTick({ name, current, onChange, noCredit = false }: {
+  name: string; current: boolean; onChange: (current: boolean) => void; noCredit?: boolean;
+}) {
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, fontSize: 13, color: '#4a5568' }}>
+        <input type="checkbox" aria-label={`${name} current`} checked={current} onChange={e => onChange(e.target.checked)} style={{ width: 20, height: 20 }} />Current
+      </label>
+      {noCredit && !current && <span style={MUTED}>{NO_CREDIT_TEXT}</span>}
+    </span>
+  );
+}
 
 // Named people, one per line (✓ completed, ✗ not, when `marks`), then who else there is. With `onRemove`, a round
 // "−" beside each person cluster-notebook says the caller may take off; `canRemove` overrides that test where the app
@@ -44,14 +59,10 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove || tick ? 44 : undefined }}>
             <span style={{ display: 'flex', flexDirection: 'column' }}>
               <span><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />{mark}</span>
-              {tick && !current && role === 'facilitator' && code === 'sc' && <span style={MUTED}>{NO_CREDIT}</span>}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {tick && (
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, fontSize: 13, color: '#4a5568' }}>
-                  <input type="checkbox" aria-label={`${name} current`} checked={current} onChange={e => onCurrent(p.individualId!, e.target.checked)} style={{ width: 20, height: 20 }} />
-                  Current
-                </label>
+                <CurrentTick name={name} current={current} onChange={on => onCurrent(p.individualId!, on)} noCredit={role === 'facilitator' && code === 'sc'} />
               )}
               {onRemove && canRemove(p) && (
                 <RemoveButton label={label} onClick={() => tap(p.individualId!)} />

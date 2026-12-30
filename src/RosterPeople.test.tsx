@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityUiProvider } from './context';
-import { RosterPeople, removable } from './RosterPeople';
+import { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable } from './RosterPeople';
 import { AddPersonScreen } from './AddPersonScreen';
 import { testUi } from './testUi';
 import type { Roster, RosterPerson } from './types';
@@ -46,6 +46,21 @@ test('with confirmRemove, the − is offered by the app\'s canRemove (#68)', () 
   expect(html).toContain('aria-label="Remove Ada Example (no longer attending)"');
   expect(html).not.toContain('Remove Ben Example');
   expect(html).not.toContain('Sure?');
+});
+
+// #73: the tick on its own, for an app that draws its own rows (tutor-tracker #130).
+describe('CurrentTick', () => {
+  test('a 44px "Current" tick, named for the person', () => {
+    const html = render(<CurrentTick name="Ada Example" current onChange={() => {}} />);
+    expect(html).toMatch(/<label[^>]*min-height:44px[^>]*><input type="checkbox" aria-label="Ada Example current"[^>]*checked=""[^>]*\/>Current<\/label>/);
+    expect(html).not.toContain('credits');
+  });
+  test('the no-credit line only when unticked and asked for', () => {
+    expect(render(<CurrentTick name="Ada Example" current={false} onChange={() => {}} noCredit />)).toContain(NO_CREDIT_TEXT);
+    expect(render(<CurrentTick name="Ada Example" current onChange={() => {}} noCredit />)).not.toContain(NO_CREDIT_TEXT);
+    expect(render(<CurrentTick name="Ada Example" current={false} onChange={() => {}} />)).not.toContain(NO_CREDIT_TEXT);
+    expect(NO_CREDIT_TEXT).toBe('SRP no longer credits them for the book.');
+  });
 });
 
 describe('RosterPeople Current', () => {
