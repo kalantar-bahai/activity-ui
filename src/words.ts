@@ -46,3 +46,12 @@ const DELETE_NOTICES: Record<ActivityTypeCode, string> = { sc: DELETE_NOTICE, cc
 export function activityDeleteNotice(code: ActivityTypeCode): string {
   return DELETE_NOTICES[code] ?? DELETE_NOTICE;
 }
+
+// A roster's bin (#77, owner 2026-12-30): deleting someone added by mistake, as against unticking someone who stopped.
+const ACTIVITY_NOUN: Record<ActivityTypeCode, string> = { sc: 'circle', jyg: 'group', cc: 'class' };
+export function binConfirmText(name: string, code: ActivityTypeCode | null | undefined): string {
+  return `Delete ${name} from this ${ACTIVITY_NOUN[code ?? 'cc'] ?? 'activity'}? Only if they were added by mistake. To show they stopped coming, untick instead.`;
+}
+export function binLabel(name: string): string {
+  return `Delete ${name}`;
+}

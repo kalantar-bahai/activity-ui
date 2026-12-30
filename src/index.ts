@@ -1,6 +1,6 @@
 // The package's public entry.
 export type { ActivityRole, ActivityTypeCode, AgeCategory, FoundPerson, OwnerShown, Roster, RosterPerson, StudyItem } from './types';
-export { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, facilitatorWords, participantWords } from './words';
+export { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, binConfirmText, binLabel, facilitatorWords, participantWords } from './words';
 export type { FacilitatorWords, ParticipantWords } from './words';
 export { DATE_NOT_RECORDED, formatActivityDate, formatDate, localToday, type DatePrecision } from './dates';
 export { areaChoiceBody, ownerBody, ownerName, ownerNucleus, ownerParam } from './owner';
@@ -25,10 +25,12 @@ export { FindPicker } from './FindPicker';
 export { findRows, flatOptions } from './findOptions';
 export type { FindGroup, FindOption } from './findOptions';
 export { default as PersonSearch, ActivityPersonSearch } from './PersonSearch';
-export { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable } from './RosterPeople';
+export { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable, type RosterBin, type RosterCheck } from './RosterPeople';
+export { rosterRows, type RosterRows, type RowChange, type RowsActivity, type RowsBin, type RowsCheck } from './rosterRows';
+export { activityTopLine } from './topLine';
 // Changes waiting for SRP, drawn on the activity, and the "−" that cancels a waiting add (#58).
 export * from './waitingChanges';
-export { ENDED_REMOVE_CONFIRM, RemoveButton, RemoveConfirm } from './RemoveButton';
+export { BinButton, ENDED_REMOVE_CONFIRM, RemoveButton, RemoveConfirm } from './RemoveButton';
 // A confirmed delete at the bottom of a page (#60).
 export { DeleteZone, deleteConfirmed, deleteCountLine, deleteZoneCount, type ActivityDeleteImpact, type DeleteCount } from './DeleteZone';
 export { AddPersonScreen } from './AddPersonScreen';
