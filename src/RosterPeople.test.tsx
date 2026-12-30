@@ -40,6 +40,14 @@ describe('RosterPeople', () => {
 });
 
 // #68: a finished activity's Current tick, where cluster-notebook gives canMarkCurrent.
+test('with confirmRemove, the − is offered by the app\'s canRemove (#68)', () => {
+  const r = roster([person('Ada', { canRemove: false }), person('Ben', { canRemove: false, inSrp: false })]);
+  const html = render(<RosterPeople roster={r} onRemove={() => {}} canRemove={p => p.inSrp !== false} confirmRemove="Sure?" />);
+  expect(html).toContain('aria-label="Remove Ada Example (no longer attending)"');
+  expect(html).not.toContain('Remove Ben Example');
+  expect(html).not.toContain('Sure?');
+});
+
 describe('RosterPeople Current', () => {
   test('a "Current" tick only where canMarkCurrent, and only with onCurrent', () => {
     const r = roster([person('Ada', { canMarkCurrent: true }), person('Ben', { canMarkCurrent: true, current: false }), person('Cara')]);
