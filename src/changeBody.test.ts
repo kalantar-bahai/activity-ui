@@ -59,6 +59,50 @@ describe('parseActivityChange', () => {
     expect(error({ nucleus: 'M', action: 'dismiss' })).toBe('Missing change');
   });
 
+  // aui #68 (cn #767): changes to a finished activity, its dates, and a completed item.
+  test('endedAdd: a person, a role, and the items they are put on', () => {
+    const body = {
+      nucleus: 'M', action: 'endedAdd', activityId: 'a1', individualId: 'i1', role: 'PARTICIPANT', coFacilitator: false,
+      items: [{ studyItem: 'Grade 1', itemStart: '2025-09-07', completed: true }], completed: null,
+    };
+    expect(ok(body)).toEqual(body);
+    // A circle participant: no items, just the Completed mark.
+    expect(ok({ ...body, items: null, completed: true })).toMatchObject({ items: null, completed: true });
+    expect(ok({ ...body, items: [{ studyItem: 'Grade 1', itemStart: null, completed: false }] }).action).toBe('endedAdd');
+    expect(error({ ...body, items: [{ studyItem: '', itemStart: null, completed: true }] })).toBe('Invalid items');
+    expect(error({ ...body, coFacilitator: 'no' })).toBe('Invalid people');
+    expect(error({ ...body, role: 'TUTOR' })).toBe('Invalid role');
+  });
+
+  test('endedRemove and endedCurrent', () => {
+    const remove = { nucleus: 'M', action: 'endedRemove', activityId: 'a1', individualId: 'i1', role: 'FACILITATOR' };
+    expect(ok(remove)).toEqual(remove);
+    expect(ok({ ...remove, action: 'endedCurrent', current: false })).toEqual({ ...remove, action: 'endedCurrent', current: false });
+    expect(error({ ...remove, action: 'endedCurrent' })).toBe('Invalid mark');
+    expect(error({ ...remove, individualId: '' })).toBe('Missing person');
+  });
+
+  test('dates: a start or an end, as YYYY-MM-DD', () => {
+    const dates = { nucleus: 'M', action: 'dates', activityId: 'a1', startDate: '2026-01-05', endDate: null };
+    expect(ok(dates)).toEqual(dates);
+    expect(ok({ ...dates, startDate: null, endDate: '2026-06-01' }).action).toBe('dates');
+    expect(error({ ...dates, startDate: null })).toBe('Invalid date');
+    expect(error({ ...dates, startDate: '5/1/2026' })).toBe('Invalid date');
+    expect(error({ ...dates, activityId: '' })).toBe('Missing activity');
+  });
+
+  test('itemDates, and a completed item’s facilitators', () => {
+    const item = { nucleus: 'M', action: 'itemDates', activityId: 'a1', studyItem: 'Grade 1', itemStart: '2025-09-07', startDate: '2025-09-01', endDate: '2026-05-30' };
+    expect(ok(item)).toEqual(item);
+    expect(error({ ...item, endDate: '' })).toBe('Invalid date');
+    expect(error({ ...item, studyItem: '' })).toBe('Invalid study item');
+    const add = { nucleus: 'M', action: 'itemFacilitatorAdd', activityId: 'a1', studyItem: 'Book 1', itemStart: null, individualId: 'i2', coFacilitator: true };
+    expect(ok(add)).toEqual(add);
+    const remove = { nucleus: 'M', action: 'itemFacilitatorRemove', activityId: 'a1', studyItem: 'Book 1', itemStart: null, individualId: 'i2' };
+    expect(ok({ ...remove, coFacilitator: true })).toEqual(remove);
+    expect(error({ ...add, itemStart: 'soon' })).toBe('Invalid study item');
+  });
+
   test('drops anything it was not asked for', () => {
     expect(ok({ nucleus: 'M', action: 'cancel', changeId: 'c1', extra: 'x' })).not.toHaveProperty('extra');
   });

@@ -18,7 +18,22 @@ export type ActivityChangeBody = Base & (
   | { action: 'create'; activityType: ActivityTypeCode; startDate: string; studyItem: string; facilitators: string[]; participants: string[] }
   | { action: 'correct'; activityId: string; studyItem: string; itemStartDate: string; individualId: string; completed: boolean }
   | { action: 'cancel' | 'dismiss'; changeId: string }
+  // A finished activity, its dates, and a completed item (#68, cluster-notebook #767). itemStart: the item's start date,
+  // telling a repeated grade apart; null when not needed.
+  | {
+    action: 'endedAdd'; activityId: string; individualId: string; role: ActivityRole; coFacilitator: boolean;
+    items: EndedItem[] | null; completed: boolean | null;
+  }
+  | { action: 'endedRemove'; activityId: string; individualId: string; role: ActivityRole }
+  | { action: 'endedCurrent'; activityId: string; individualId: string; role: ActivityRole; current: boolean }
+  | { action: 'dates'; activityId: string; startDate: string | null; endDate: string | null }
+  | { action: 'itemDates'; activityId: string; studyItem: string; itemStart: string | null; startDate: string; endDate: string }
+  | { action: 'itemFacilitatorAdd'; activityId: string; studyItem: string; itemStart: string | null; individualId: string; coFacilitator: boolean }
+  | { action: 'itemFacilitatorRemove'; activityId: string; studyItem: string; itemStart: string | null; individualId: string }
 );
+
+// A completed grade or text someone is put on when added to a finished class or group, and whether they completed it.
+export type EndedItem = { studyItem: string; itemStart: string | null; completed: boolean };
 
 type Result = { ok: true; value: ActivityChangeBody } | { ok: false; error: string };
 
@@ -26,6 +41,16 @@ const ROLES: ActivityRole[] = ['FACILITATOR', 'PARTICIPANT'];
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const ids = (v: unknown) => (Array.isArray(v) && v.every(x => typeof x === 'string' && x) ? (v as string[]) : null);
+const maybeDate = (v: unknown) => v === null || v === undefined || isDate(v);
+const orNull = (v: unknown) => (isDate(v) ? v : null);
+const endedItems = (v: unknown): EndedItem[] | null | undefined => {
+  if (v === null || v === undefined) return null;
+  if (!Array.isArray(v)) return undefined;
+  const items = v.map(i => ({ studyItem: text(i?.studyItem), itemStart: i?.itemStart, completed: i?.completed }));
+  return items.every(i => i.studyItem && maybeDate(i.itemStart) && typeof i.completed === 'boolean')
+    ? items.map(i => ({ studyItem: i.studyItem!, itemStart: orNull(i.itemStart), completed: i.completed as boolean }))
+    : undefined;
+};
 const role = (v: unknown) => (ROLES.includes(v as ActivityRole) ? (v as ActivityRole) : null);
 
 export function parseActivityChange(body: unknown): Result {
@@ -37,7 +62,7 @@ export function parseActivityChange(body: unknown): Result {
   const fail = (error: string): Result => ({ ok: false, error });
   const done = (value: ActivityChangeBody): Result => ({ ok: true, value });
   const activityId = text(b.activityId);
-  const needsActivity = ['add', 'remove', 'complete', 'suspend', 'correct'].includes(String(b.action));
+  const needsActivity = ['add', 'remove', 'complete', 'suspend', 'correct', 'endedAdd', 'endedRemove', 'endedCurrent', 'dates', 'itemDates', 'itemFacilitatorAdd', 'itemFacilitatorRemove'].includes(String(b.action));
   if (needsActivity && !activityId) return fail('Missing activity');
 
   switch (b.action) {
@@ -86,6 +111,44 @@ export function parseActivityChange(body: unknown): Result {
       if (!individualId) return fail('Missing person');
       if (typeof b.completed !== 'boolean') return fail('Invalid mark');
       return done({ ...owner, action: 'correct', activityId: activityId!, studyItem, itemStartDate: b.itemStartDate, individualId, completed: b.completed });
+    }
+    case 'endedAdd':
+    case 'endedRemove':
+    case 'endedCurrent': {
+      const individualId = text(b.individualId);
+      if (!individualId) return fail('Missing person');
+      const r = role(b.role);
+      if (!r) return fail('Invalid role');
+      const base = { ...owner, activityId: activityId!, individualId, role: r };
+      if (b.action === 'endedRemove') return done({ ...base, action: 'endedRemove' });
+      if (b.action === 'endedCurrent') {
+        if (typeof b.current !== 'boolean') return fail('Invalid mark');
+        return done({ ...base, action: 'endedCurrent', current: b.current });
+      }
+      if (typeof b.coFacilitator !== 'boolean') return fail('Invalid people');
+      const items = endedItems(b.items);
+      if (items === undefined) return fail('Invalid items');
+      if (b.completed !== null && b.completed !== undefined && typeof b.completed !== 'boolean') return fail('Invalid mark');
+      return done({ ...base, action: 'endedAdd', coFacilitator: b.coFacilitator, items, completed: (b.completed as boolean | undefined) ?? null });
+    }
+    case 'dates':
+      if (!maybeDate(b.startDate) || !maybeDate(b.endDate) || (!isDate(b.startDate) && !isDate(b.endDate))) return fail('Invalid date');
+      return done({ ...owner, action: 'dates', activityId: activityId!, startDate: orNull(b.startDate), endDate: orNull(b.endDate) });
+    case 'itemDates':
+    case 'itemFacilitatorAdd':
+    case 'itemFacilitatorRemove': {
+      const studyItem = text(b.studyItem);
+      if (!studyItem || !maybeDate(b.itemStart)) return fail('Invalid study item');
+      const item = { ...owner, activityId: activityId!, studyItem, itemStart: orNull(b.itemStart) };
+      if (b.action === 'itemDates') {
+        if (!isDate(b.startDate) || !isDate(b.endDate)) return fail('Invalid date');
+        return done({ ...item, action: 'itemDates', startDate: b.startDate, endDate: b.endDate });
+      }
+      const individualId = text(b.individualId);
+      if (!individualId) return fail('Missing person');
+      if (b.action === 'itemFacilitatorRemove') return done({ ...item, action: 'itemFacilitatorRemove', individualId });
+      if (typeof b.coFacilitator !== 'boolean') return fail('Invalid people');
+      return done({ ...item, action: 'itemFacilitatorAdd', individualId, coFacilitator: b.coFacilitator });
     }
     case 'cancel':
     case 'dismiss': {
