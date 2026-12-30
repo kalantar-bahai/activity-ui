@@ -16,7 +16,7 @@ export { DateField } from './DateField';
 export { CreateFlow } from './CreateFlow';
 export type { AreaPlaces, Send } from './CreateFlow';
 // Ending an item or an activity, and correcting a completed item (#21).
-export { CompleteFlow, CorrectFlow, SuspendFlow } from './EndingFlows';
+export { CompleteFlow, CorrectFlow, itemCorrections, SuspendFlow } from './EndingFlows';
 export * from './ending';
 export { hiddenText, othersLines, personName, removeLabel } from './roster';
 export { createSearchSchedule } from './searchSchedule';

@@ -13,11 +13,14 @@ import {
   completeEdited, completionChoices, continuingChoices, defaultNextStart, hiddenCompletionLine, hiddenContinuingLine, itemPeople, nextItemChoices, validateCompletion,
   type CompletionChoice, type EndingActivity, type EndingStudyItem, type ItemPerson, type PersonLook,
 } from './ending';
+import { endedRemovable, validateActivityDates } from './finishedEdits';
 import FlowScreen from './FlowScreen';
 import { ownerBody } from './owner';
 import { ActivityPersonSearch } from './PersonSearch';
+import { RemoveButton } from './RemoveButton';
+import { personName, removeLabel } from './roster';
 import { FIELD, HEAD, INPUT, LINK, NOTE, ROW } from './styles';
-import type { ActivityRole, ActivityTypeCode, OwnerShown, StudyItem } from './types';
+import type { ActivityRole, ActivityTypeCode, OwnerShown, Roster, StudyItem } from './types';
 import { facilitatorWords, participantWords } from './words';
 
 const noun = (a: EndingActivity) => (a.activityType === 'cc' ? 'class' : a.activityType === 'jyg' ? 'group' : 'circle');
@@ -267,13 +270,74 @@ export function SuspendFlow({ owner, activity, send, onClose, onCancel }: FlowPr
   );
 }
 
+// What Correct sends for a completed item, in this order (#68): facilitators taken off, those put on, the marks, then
+// its dates last, since cluster-notebook changes an item's dates only once everyone on it is marked completed
+// (ITEM_NOT_ALL_COMPLETED). The item is named by its start as it stands. Unchanged dates send nothing.
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type Correction = DistributiveOmit<Extract<ActivityChangeBody, { action: 'correct' | 'itemDates' | 'itemFacilitatorAdd' | 'itemFacilitatorRemove' }>, 'nucleus' | 'place' | 'locality'>;
+export function itemCorrections(activityId: string, item: { name: string | null; startDate: string | null; endDate?: string | null },
+  c: { marks: { id: string; completed: boolean }[]; removed: string[]; added: string[]; start: string; end: string }): Correction[] {
+  const studyItem = item.name!, itemStart = item.startDate;
+  const datesChanged = c.start !== (item.startDate ?? '') || c.end !== (item.endDate ?? '');
+  return [
+    ...c.removed.map(individualId => ({ action: 'itemFacilitatorRemove' as const, activityId, studyItem, itemStart, individualId })),
+    ...c.added.map(individualId => ({ action: 'itemFacilitatorAdd' as const, activityId, studyItem, itemStart, individualId, coFacilitator: false })),
+    ...c.marks.map(m => ({ action: 'correct' as const, activityId, studyItem, itemStartDate: item.startDate!, individualId: m.id, completed: m.completed })),
+    ...(datesChanged ? [{ action: 'itemDates' as const, activityId, studyItem, itemStart, startDate: c.start, endDate: c.end }] : []),
+  ];
+}
+
+// A completed item's facilitators on Correct (#68): a "−" for each who may be taken off (endedRemovable), those
+// added now, and "+ Add" (people in SRP only).
+function ItemFacilitators({ owner, code, people, removed, setRemoved, added, setAdded }: {
+  owner: OwnerShown; code: ActivityTypeCode; people: Roster; removed: string[]; setRemoved: (r: string[]) => void;
+  added: { id: string; name: string }[]; setAdded: (a: { id: string; name: string }[]) => void;
+}) {
+  const [searching, setSearching] = useState(false);
+  const words = facilitatorWords(code);
+  const known = new Set([...people.people.map(p => p.individualId), ...added.map(a => a.id)]);
+  return (
+    <div>
+      <div style={HEAD}>{words.Many}</div>
+      {people.people.filter(p => !p.individualId || !removed.includes(p.individualId)).map((p, i) => {
+        const name = personName(p) || 'Someone';
+        return (
+          <div key={p.individualId ?? `srp-${i}`} style={{ ...ROW, justifyContent: 'space-between' }}>
+            <span><Name name={name} look={{ inSrp: p.inSrp ?? true, archived: Boolean(p.archivedAt), possibleMatch: Boolean(p.possibleMatch) }} /></span>
+            {endedRemovable(p) && <RemoveButton label={removeLabel(name, 'facilitator', code)} onClick={() => setRemoved([...removed, p.individualId!])} />}
+          </div>
+        );
+      })}
+      {added.map(a => (
+        <div key={a.id} style={{ ...ROW, justifyContent: 'space-between' }}>
+          <span><Name name={a.name} /> <span style={NOTE}>added now</span></span>
+          <RemoveButton label={removeLabel(a.name, 'facilitator', code)} onClick={() => setAdded(added.filter(x => x.id !== a.id))} />
+        </div>
+      ))}
+      {searching
+        ? <ActivityPersonSearch owner={owner} allowNew={false} onCancel={() => setSearching(false)}
+            onPick={p => { if (!known.has(p.id)) setAdded([...added, { id: p.id, name: p.name }]); setSearching(false); }} />
+        : <button type="button" style={LINK} onClick={() => setSearching(true)}>+ Add {words.a}</button>}
+    </div>
+  );
+}
+
 // Correct a completed item's marks (#259; coordinator 2026-12-03: "never assume the data is up to date"): the same
 // "who completed" screen, for participants only. Every type: a class's or group's grade or text, and a study circle's
 // finished book (#62, owner Q31). Offered when cluster-notebook gives CORRECT (allowedActions); it checks no roles. Each changed mark, and each child added, is one change to SRP.
 // Confirmed with cluster-notebook 2026-12-03: a mark for someone not on the item adds them; `current` means nothing
 // on a completed item.
-export function CorrectFlow({ owner, activity, itemIndex, send, onClose, onCancel }: FlowProps & { itemIndex: number }) {
+// #68: `edits` says which parts cluster-notebook gives (CORRECT, ITEM_DATES, ITEM_FACILITATOR); by default, the marks only.
+// A circle's book has no dates of its own (CIRCLE_BOOK_DATES).
+export function CorrectFlow({ owner, activity, itemIndex, send, onClose, onCancel, edits = { correct: true } }: FlowProps & {
+  itemIndex: number; edits?: { correct?: boolean; itemDates?: boolean; itemFacilitator?: boolean };
+}) {
   const item = activity.completedStudyItems[itemIndex];
+  const withDates = Boolean(edits.itemDates) && activity.activityType !== 'sc';
+  const [start, setStart] = useState(item.startDate ?? '');
+  const [end, setEnd] = useState(item.endDate ?? '');
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [teachersAdded, setTeachersAdded] = useState<{ id: string; name: string }[]>([]);
   const itemName = item.name ?? 'this';
   const choices = completionChoices(itemPeople(item.participants).map(p => ({ ...p, current: true })))
     .map((c, i) => (c.readOnly ? c : { ...c, done: item.participants.people[i].completed ?? true }));
@@ -283,29 +347,44 @@ export function CorrectFlow({ owner, activity, itemIndex, send, onClose, onCance
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    const changes = [
+    const marks = [
       ...choices.filter(c => !c.readOnly && ticks[c.key] !== undefined && ticks[c.key] !== c.done).map(c => ({ id: c.key, completed: ticks[c.key] })),
       ...added.map(a => ({ id: a.id, completed: ticks[a.id] ?? true })),
     ];
+    const changes = itemCorrections(activity.id, item, {
+      marks, removed, added: teachersAdded.map(t => t.id), start: withDates ? start : item.startDate ?? '', end: withDates ? end : item.endDate ?? '',
+    });
     if (changes.length === 0) { onClose(); return; }
+    if (changes.some(c => c.action === 'itemDates')) {
+      const problem = validateActivityDates({ start, end, today: localToday(new Date()), ended: true });
+      if (problem) { setError(problem); return; }
+    }
     setSaving(true);
     for (const c of changes) {
-      const refused = await send({
-        ...ownerBody(owner), action: 'correct', activityId: activity.id, studyItem: item.name!, itemStartDate: item.startDate!, individualId: c.id, completed: c.completed,
-      });
+      const refused = await send({ ...ownerBody(owner), ...c } as ActivityChangeBody);
       if (refused) { setSaving(false); setError(refused); return; }
     }
     setSaving(false);
     onClose();
   }
-  const dirty = Object.keys(ticks).length > 0 || added.length > 0;
+  const dirty = Object.keys(ticks).length > 0 || added.length > 0 || removed.length > 0 || teachersAdded.length > 0
+    || (withDates && (start !== (item.startDate ?? '') || end !== (item.endDate ?? '')));
   return (
     <FlowScreen title={`Correct ${itemName}`} onBack={onClose} error={error} dirty={dirty} cancel={cancelAction(dirty, saving, onCancel ?? onClose)}
       primary={{ label: saving ? 'Saving…' : 'Save', onClick: () => void save(), disabled: saving }}>
-      <Guide activity={activity} item={item} />
-      <WhoCompleted owner={owner} code={activity.activityType} item={itemName} choices={choices} ticks={ticks} setTick={(k, on) => setTicks({ ...ticks, [k]: on })}
-        added={added} setAdded={a => setAdded(a.filter(x => x.role === 'PARTICIPANT'))} others={item.participants.others}
-        teachers={[]} withTeachers={false} allowNew={activity.canAddPeopleNotInSrp} />
+      {withDates && <><DateField label="Start" value={start} onChange={setStart} /><DateField label="End" value={end} onChange={setEnd} /></>}
+      {edits.itemFacilitator && (
+        <ItemFacilitators owner={owner} code={activity.activityType} people={item.facilitators} removed={removed} setRemoved={setRemoved}
+          added={teachersAdded} setAdded={setTeachersAdded} />
+      )}
+      {edits.correct && (
+        <>
+          <Guide activity={activity} item={item} />
+          <WhoCompleted owner={owner} code={activity.activityType} item={itemName} choices={choices} ticks={ticks} setTick={(k, on) => setTicks({ ...ticks, [k]: on })}
+            added={added} setAdded={a => setAdded(a.filter(x => x.role === 'PARTICIPANT'))} others={item.participants.others}
+            teachers={[]} withTeachers={false} allowNew={activity.canAddPeopleNotInSrp} />
+        </>
+      )}
     </FlowScreen>
   );
 }

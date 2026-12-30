@@ -6,7 +6,8 @@ import { personName } from './roster';
 import type { ActivityTypeCode, Roster } from './types';
 
 // A grade, text or book on an activity, with its rosters.
-export type EndingStudyItem = { name: string | null; startDate: string | null; facilitators: Roster; participants: Roster };
+// endDate: when it was completed, for correcting its dates (#68).
+export type EndingStudyItem = { name: string | null; startDate: string | null; endDate?: string | null; facilitators: Roster; participants: Roster };
 
 // What the ending screens read of an activity. Structural, so each app passes its own cluster-notebook Activity.
 // changeKinds: the kinds cluster-notebook says this caller may ask for; pendingChanges: those not yet confirmed.
