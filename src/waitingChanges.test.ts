@@ -84,6 +84,13 @@ describe("shownActivity: the server's waiting changes drawn on the activity (#27
     expect(removing.facilitators.people).toEqual([]);
   });
 
+  test('a waiting DELETE_PERSON (Q69): off the activity and its current item, not just unticked', () => {
+    const gone = shownActivity({ ...act, pendingChanges: [sent({ kind: 'DELETE_PERSON', people: [p('c', 'Cara Example')] })] });
+    expect(names(gone.participants)).not.toContain('Cara Example');
+    expect(names(gone.currentStudyItem!.participants)).not.toContain('Cara Example');
+    expect(gone.participants.total).toBe(3);
+  });
+
   test("done, refused or failed: the server's data stands", () => {
     for (const status of ['DONE', 'REFUSED', 'FAILED'] as const) {
       expect(shownActivity({ ...act, pendingChanges: [sent({ status, people: [p('z', 'Zed Newcomer')] })] }).participants.total).toBe(4);

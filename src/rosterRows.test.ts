@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { rosterRows, type RowsActivity } from './rosterRows';
+import { itemRows, rosterRows, type RowsActivity } from './rosterRows';
 import type { Roster, RosterPerson } from './types';
 import type { DrawnStudyItem } from './waitingChanges';
 
@@ -50,8 +50,27 @@ describe('rosterRows: open study circle (#77)', () => {
     expect(rosterRows(ending, 'PARTICIPANT')!.check).toBeNull();
     expect(rosterRows(open({ changeKinds: [] }), 'FACILITATOR')!.check).toBeNull();
   });
-  test('the open bin waits on the owner (Q69): none yet', () => {
+  test('the open bin (Q69 A): only with DELETE_PERSON in changeKinds and the person\'s canDelete', () => {
     expect(rosterRows(open(), 'PARTICIPANT')!.bin).toBeNull();
+    const rows = rosterRows(open({ changeKinds: [...ALL, 'DELETE_PERSON'] }), 'PARTICIPANT')!;
+    expect(rows.bin!.can(p('a', { canDelete: true }))).toBe(true);
+    expect(rows.bin!.can(p('a'))).toBe(false);
+    expect(rows.bin!.can(p('a', { canDelete: true, individualId: null }))).toBe(false);
+    expect(rows.bin!.change('a')).toEqual({ action: 'deletePerson', activityId: 'act', individualId: 'a', role: 'PARTICIPANT' });
+    expect(rows.bin!.confirm(p('a', { canDelete: true }))).toBe('Delete A Example from this circle? Only if they were added by mistake. To show they stopped coming, untick instead.');
+  });
+  test('the open bin on a waiting PENDING add cancels it at once, no confirm', () => {
+    const waiting = open({ changeKinds: ['ADD_PERSON', 'DELETE_PERSON'], pendingChanges: [change('ADD_PERSON', 'PENDING', 'z')] });
+    const rows = rosterRows(waiting, 'PARTICIPANT')!;
+    expect(rows.bin!.can(p('z'))).toBe(true);
+    expect(rows.bin!.confirm(p('z'))).toBeUndefined();
+    expect(rows.bin!.change('z')).toEqual({ action: 'cancel', changeId: 'c-ADD_PERSON-z' });
+    expect(rows.bin!.can(p('a', { canDelete: true }))).toBe(true);
+    expect(rosterRows(open({ changeKinds: ['ADD_PERSON'], pendingChanges: [change('ADD_PERSON', 'PENDING', 'z')] }), 'PARTICIPANT')!.bin).toBeNull();
+  });
+  test('the open bin waits while a change for that person waits', () => {
+    const rows = rosterRows(open({ changeKinds: [...ALL, 'DELETE_PERSON'], pendingChanges: [change('DELETE_PERSON', 'PENDING', 'a')] }), 'PARTICIPANT')!;
+    expect(rows.bin!.can(p('a', { canDelete: true }))).toBe(false);
   });
   test('no current book: the activity\'s own list', () => {
     expect(rosterRows(open({ currentStudyItem: null }), 'PARTICIPANT')!.roster.people.map(x => x.individualId)).toEqual(['a']);
@@ -94,10 +113,50 @@ describe('rosterRows: finished study circle (#77)', () => {
   });
 });
 
-describe('rosterRows: other types wait (#77)', () => {
-  test('a class or group: null, so the app keeps today\'s rows', () => {
-    expect(rosterRows(open({ activityType: 'cc' }), 'PARTICIPANT')).toBeNull();
+describe('rosterRows: classes and groups (Q69)', () => {
+  test('open: the same rows as a circle, with words for the type', () => {
+    const rows = rosterRows(open({ activityType: 'cc', changeKinds: [...ALL, 'DELETE_PERSON'] }), 'PARTICIPANT')!;
+    expect(rows.roster.people.map(x => x.individualId)).toEqual(['a', 'b']);
+    expect(rows.check!.label).toBe('Current');
+    expect(rows.bin!.confirm(p('a', { canDelete: true }))).toContain('from this class?');
+  });
+  test('finished: null, the rows are under each completed item (itemRows)', () => {
     expect(rosterRows(finished({ activityType: 'jyg' }), 'PARTICIPANT')).toBeNull();
+    expect(rosterRows(finished({ activityType: 'cc' }), 'FACILITATOR')).toBeNull();
+  });
+});
+
+describe('itemRows: a finished class or group, under each completed item (Q69 A)', () => {
+  const grade2 = book({ name: 'Grade 2', startDate: '2025-09-01', endDate: '2026-06-01', completed: true,
+    facilitators: roster([p('t')]), participants: roster([p('a', { completed: true }), p('c', { completed: false })]) });
+  const cc = (over: Partial<RowsActivity> = {}) => finished({ activityType: 'cc', completedStudyItems: [finishedBook, grade2], ...over });
+  test("participants: that item's list; Completed = CORRECT on that item", () => {
+    const rows = itemRows(cc(), 1, 'PARTICIPANT')!;
+    expect(rows.roster.people.map(x => x.individualId)).toEqual(['a', 'c']);
+    expect(rows.check!.label).toBe('Completed');
+    expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
+    expect(rows.check!.can(p('c'))).toBe(true);
+    expect(rows.check!.change('c', true)).toEqual({ action: 'correct', activityId: 'act', studyItem: 'Grade 2', itemStartDate: '2025-09-01', individualId: 'c', completed: true });
+    expect(rows.bin).toBeNull();
+  });
+  test('facilitators: names only, no box and no bin (ITEM_CREDIT and the item bin come later)', () => {
+    const rows = itemRows(cc(), 1, 'FACILITATOR')!;
+    expect(rows.roster.people.map(x => x.individualId)).toEqual(['t']);
+    expect(rows.check).toBeNull();
+    expect(rows.bin).toBeNull();
+  });
+  test('read only without CORRECT, for someone with no record, or while their change waits', () => {
+    const none = itemRows(cc({ changeKinds: [] }), 1, 'PARTICIPANT')!;
+    expect(none.check!.show!(p('a'))).toBe(true);
+    expect(none.check!.can(p('a'))).toBe(false);
+    const rows = itemRows(cc(), 1, 'PARTICIPANT')!;
+    expect(rows.check!.can(p('a', { individualId: null }))).toBe(false);
+    expect(itemRows(cc({ pendingChanges: [change('CORRECT', 'PENDING', 'c')] }), 1, 'PARTICIPANT')!.check!.can(p('c'))).toBe(false);
+  });
+  test('no such item, an open activity, or a circle: null', () => {
+    expect(itemRows(cc(), 5, 'PARTICIPANT')).toBeNull();
+    expect(itemRows(open({ activityType: 'cc' }), 0, 'PARTICIPANT')).toBeNull();
+    expect(itemRows(finished(), 0, 'PARTICIPANT')).toBeNull();
   });
 });
 
@@ -105,7 +164,8 @@ describe('RowChange is a change the app may send (#77)', () => {
   test('each, with where it is sent from, parses', async () => {
     const { parseActivityChange } = await import('./changeBody');
     const rows = rosterRows(finished(), 'PARTICIPANT')!;
-    for (const c of [rows.check!.change('b', true), rows.bin!.change('a'), rosterRows(finished(), 'FACILITATOR')!.check!.change('t', false), rosterRows(open(), 'PARTICIPANT')!.check!.change('a', false)]) {
+    for (const c of [rows.check!.change('b', true), rows.bin!.change('a'), rosterRows(finished(), 'FACILITATOR')!.check!.change('t', false), rosterRows(open(), 'PARTICIPANT')!.check!.change('a', false),
+      rosterRows(open({ changeKinds: [...ALL, 'DELETE_PERSON'] }), 'PARTICIPANT')!.bin!.change('a')]) {
       expect(parseActivityChange({ nucleus: 'Nucleus A', ...c })).toEqual({ ok: true, value: { nucleus: 'Nucleus A', ...c } });
     }
   });

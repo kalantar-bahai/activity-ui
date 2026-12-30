@@ -7,7 +7,8 @@ import { activityTypeFromParam } from './words';
 // the locality it is at.
 type Base = { nucleus: string } | { place: string; locality?: string };
 export type ActivityChangeBody = Base & (
-  | { action: 'add' | 'remove'; activityId: string; individualId: string; role: ActivityRole }
+  // deletePerson (Q69): off an open activity and every item they're on, added by mistake (cluster-notebook #783).
+  | { action: 'add' | 'remove' | 'deletePerson'; activityId: string; individualId: string; role: ActivityRole }
   | {
     action: 'complete'; activityId: string; endDate: string;
     marks: { individualId: string; completed: boolean }[];
@@ -62,12 +63,13 @@ export function parseActivityChange(body: unknown): Result {
   const fail = (error: string): Result => ({ ok: false, error });
   const done = (value: ActivityChangeBody): Result => ({ ok: true, value });
   const activityId = text(b.activityId);
-  const needsActivity = ['add', 'remove', 'complete', 'suspend', 'correct', 'endedAdd', 'endedRemove', 'endedCurrent', 'dates', 'itemDates', 'itemFacilitatorAdd', 'itemFacilitatorRemove'].includes(String(b.action));
+  const needsActivity = ['add', 'remove', 'deletePerson', 'complete', 'suspend', 'correct', 'endedAdd', 'endedRemove', 'endedCurrent', 'dates', 'itemDates', 'itemFacilitatorAdd', 'itemFacilitatorRemove'].includes(String(b.action));
   if (needsActivity && !activityId) return fail('Missing activity');
 
   switch (b.action) {
     case 'add':
-    case 'remove': {
+    case 'remove':
+    case 'deletePerson': {
       const individualId = text(b.individualId);
       if (!individualId) return fail('Missing person');
       const r = role(b.role);

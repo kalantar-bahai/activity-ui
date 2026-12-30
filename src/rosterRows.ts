@@ -7,8 +7,10 @@
 //   (ENDED_CURRENT, where canMarkCurrent); the bin is ENDED_REMOVE, and cancels a waiting ENDED_ADD.
 // A box waits while a change for that person waits (changeWaits, #81); a finished circle's Completed shows read only
 // where it can't be changed.
-// Wired for study circles only for now: the open bin, and finished classes and groups, wait on the owner (tutor Q69),
-// so for those this gives null and the app keeps today's rows.
+// Owner, tutor Q69 (all A), 2026-12-30: the open bin on every type deletes someone added by mistake from the activity
+// and every item they're on (DELETE_PERSON, where changeKinds has it and RosterPerson.canDelete). A finished class or
+// group has no rows of its own (null here): each completed item has its rows (itemRows), with no Current. The item bin
+// and a facilitator's credit box (ITEM_CREDIT) wait for cluster-notebook's kinds.
 import { allowedActions } from './ending';
 import { endedRemovable } from './finishedEdits';
 import { personName } from './roster';
@@ -20,7 +22,7 @@ export type RowsActivity = DrawnActivity & { id: string; activityType: ActivityT
 
 // A change as the page sends it, without where it is sent from (the app adds ownerBody).
 export type RowChange =
-  | { action: 'add' | 'remove'; activityId: string; individualId: string; role: ActivityRole }
+  | { action: 'add' | 'remove' | 'deletePerson'; activityId: string; individualId: string; role: ActivityRole }
   | { action: 'cancel'; changeId: string }
   | { action: 'correct'; activityId: string; studyItem: string; itemStartDate: string; individualId: string; completed: boolean }
   | { action: 'endedCurrent'; activityId: string; individualId: string; role: ActivityRole; current: boolean }
@@ -57,8 +59,8 @@ const adding = (a: RowsActivity, p: RosterPerson) => Boolean(p.individualId) && 
 const key = (role: ActivityRole) => (role === 'FACILITATOR' ? 'facilitators' : 'participants');
 
 export function rosterRows(a: RowsActivity, role: ActivityRole): RosterRows | null {
-  if (a.activityType !== 'sc') return null;
-  return a.completed ? finishedRows(a, role) : openRows(a, role);
+  if (!a.completed) return openRows(a, role);
+  return a.activityType === 'sc' ? finishedRows(a, role) : null;
 }
 
 function openRows(a: RowsActivity, role: ActivityRole): RosterRows {
@@ -75,7 +77,19 @@ function openRows(a: RowsActivity, role: ActivityRole): RosterRows {
     show: may,
     change: (individualId, on) => (on ? { action: 'add', activityId: a.id, individualId, role } : rosterRemoveChange(a, individualId, role)),
   } : null;
-  return { roster, check, bin: null };
+  // The bin (Q69): delete someone added by mistake; a waiting add is cancelled at once instead, as unticking does. All of
+  // it hidden until changeKinds holds DELETE_PERSON (cluster-notebook turns it on after SRP-258).
+  const kind = a.changeKinds.includes('DELETE_PERSON');
+  const waitingAdd = (p: RosterPerson) => Boolean(p.individualId) && allowed.add && cancellableAdd(a, p.individualId!, role) !== null;
+  const bin: RowsBin | null = kind ? {
+    can: p => Boolean(p.individualId) && (waitingAdd(p) || (kind && p.canDelete === true && !waits(a, p))),
+    confirm: p => (waitingAdd(p) ? undefined : binConfirmText(personName(p) || 'them', a.activityType)),
+    change: individualId => {
+      const changeId = cancellableAdd(a, individualId, role);
+      return changeId ? { action: 'cancel', changeId } : { action: 'deletePerson', activityId: a.id, individualId, role };
+    },
+  } : null;
+  return { roster, check, bin };
 }
 
 function finishedRows(a: RowsActivity, role: ActivityRole): RosterRows {
@@ -114,4 +128,23 @@ function finishedRows(a: RowsActivity, role: ActivityRole): RosterRows {
     change: individualId => endedRemoveChange(a, individualId, role),
   } : null;
   return { roster, check, bin };
+}
+
+// A finished class or group (Q69 A): the rows under completed item `index` (newest first, as completedStudyItems).
+// Participants: Completed is their mark on that item (CORRECT), read only where it can't be changed. Facilitators: names
+// only until ITEM_CREDIT. No bin until cluster-notebook's item kind. Null for a circle, an open activity or no such item.
+export function itemRows(a: RowsActivity, index: number, role: ActivityRole): RosterRows | null {
+  const item = a.completedStudyItems[index];
+  if (!a.completed || a.activityType === 'sc' || !item) return null;
+  if (role === 'FACILITATOR') return { roster: item.facilitators, check: null, bin: null };
+  const name = item.name, startDate = item.startDate;
+  const kind = a.changeKinds.includes('CORRECT') && Boolean(name && startDate);
+  const check: RowsCheck = {
+    label: 'Completed',
+    checked: p => p.completed === true,
+    can: p => kind && Boolean(p.individualId) && !waits(a, p),
+    show: () => true,
+    change: (individualId, on) => ({ action: 'correct', activityId: a.id, studyItem: name!, itemStartDate: startDate!, individualId, completed: on }),
+  };
+  return { roster: item.participants, check, bin: null };
 }
