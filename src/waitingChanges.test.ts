@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Roster } from './types';
-import { ALREADY_SENDING_TEXT, applyChange, cancellableAdd, rosterRemoveChange, shownActivity, type DrawnActivity, type DrawnStudyItem, type WaitingChange } from './waitingChanges';
+import { ALREADY_SENDING_TEXT, applyChange, cancellableAdd, endedRemoveChange, rosterRemoveChange, shownActivity, type DrawnActivity, type DrawnStudyItem, type WaitingChange } from './waitingChanges';
 
 // An app's own Activity carries more than the drawing reads; it comes back whole.
 type Activity = DrawnActivity & { id: string; activityType: 'cc' | 'jyg' | 'sc'; title: string; placeName: string };
@@ -222,5 +222,29 @@ describe('a finished activity’s waiting changes (#68)', () => {
   test('a record missing what it needs is not drawn', () => {
     expect(show({ kind: 'ENDED_CURRENT', people: [p('t1', 'Ada Example', { current: null })] })).toEqual({ ...ended, pendingChanges: expect.any(Array) });
     expect(show({ kind: 'ITEM_DATES', item: { name: 'Grade 1', startDate: '2024-09-01' }, startDate: null, endDate: null }).completedStudyItems).toEqual(ended.completedStudyItems);
+  });
+});
+
+// #75 (tutor-tracker #131): a person just added to a finished activity, while it waits.
+describe('a waiting ENDED_ADD (#75)', () => {
+  const book = item('Book 1', roster([]), { startDate: '2025-01-05', endDate: '2025-06-01', completed: true, completedCount: 0, facilitators: roster([]) });
+  const circle: Activity = { ...act, activityType: 'sc', completed: true, currentStudyItem: null, completedStudyItems: [book] };
+  const add = (over: Partial<ActivityChange> = {}) => sent({
+    kind: 'ENDED_ADD', people: [p('z', 'Zed Newcomer', { leaves: false })], items: [{ name: 'Book 1', startDate: '2025-01-05', completed: false }], ...over,
+  });
+  test('the mark sent, on the roster and the book', () => {
+    const a = shownActivity({ ...circle, pendingChanges: [add()] });
+    expect(a.participants.people.find(x => x.individualId === 'z')?.completed).toBe(false);
+    expect(a.completedStudyItems[0].participants.people.find(x => x.individualId === 'z')?.completed).toBe(false);
+    const done = shownActivity({ ...circle, pendingChanges: [add({ items: [{ name: 'Book 1', startDate: '2025-01-05', completed: true }] })] });
+    expect(done.participants.people.find(x => x.individualId === 'z')?.completed).toBe(true);
+  });
+  test('cancelled while PENDING, as ADD_PERSON; once SENDING, a remove', () => {
+    const a = { ...circle, pendingChanges: [add()] };
+    expect(cancellableAdd(a, 'z', 'PARTICIPANT')).toBe('c1');
+    expect(endedRemoveChange(a, 'z', 'PARTICIPANT')).toEqual({ action: 'cancel', changeId: 'c1' });
+    const sending = { ...circle, pendingChanges: [add({ status: 'SENDING' })] };
+    expect(endedRemoveChange(sending, 'z', 'PARTICIPANT')).toEqual({ action: 'endedRemove', activityId: 'a1', individualId: 'z', role: 'PARTICIPANT' });
+    expect(rosterRemoveChange(a, 'z', 'PARTICIPANT')).toEqual({ action: 'cancel', changeId: 'c1' });
   });
 });

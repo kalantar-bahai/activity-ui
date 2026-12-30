@@ -63,6 +63,14 @@ describe('CurrentTick', () => {
   });
 });
 
+test('confirmRemove may depend on the person: none for a waiting add, which is cancelled at once (#75)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./RosterPeople.tsx', import.meta.url), 'utf8');
+  expect(src).toContain("const ask = typeof confirmRemove === 'function' ? confirmRemove(p) : confirmRemove;");
+  const r = roster([person('Ada', { canRemove: false })]);
+  expect(render(<RosterPeople roster={r} onRemove={() => {}} canRemove={() => true} confirmRemove={() => undefined} />)).toContain('aria-label="Remove Ada Example');
+});
+
 describe('RosterPeople Current', () => {
   test('a "Current" tick only where canMarkCurrent, and only with onCurrent', () => {
     const r = roster([person('Ada', { canMarkCurrent: true }), person('Ben', { canMarkCurrent: true, current: false }), person('Cara')]);
