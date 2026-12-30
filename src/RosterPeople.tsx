@@ -1,9 +1,9 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { useActivityUi } from './context';
 import { othersLines, personName, removeLabel } from './roster';
-import { RemoveButton } from './RemoveButton';
+import { RemoveButton, RemoveConfirm } from './RemoveButton';
 import type { ActivityTypeCode, Roster, RosterPerson } from './types';
 
 const MUTED: CSSProperties = { fontSize: 13, color: '#718096' };
@@ -20,13 +20,16 @@ const NO_CREDIT = 'SRP no longer credits them for the book.';
 
 // Named people, one per line (✓ completed, ✗ not, when `marks`), then who else there is. With `onRemove`, a round
 // "−" beside each person cluster-notebook says the caller may take off; `canRemove` overrides that test where the app
-// knows better (a finished activity's roster, #68). With `onCurrent`, a "Current" tick where canMarkCurrent (#68).
-export function RosterPeople({ roster, marks = false, onRemove, canRemove = removable, onCurrent, role = 'participant', code }: {
-  roster: Roster; marks?: boolean; onRemove?: (id: string) => void; canRemove?: (p: RosterPerson) => boolean;
+// knows better (a finished activity's roster, #68), and `confirmRemove` asks once, in that line, before onRemove. With
+// `onCurrent`, a "Current" tick where canMarkCurrent (#68).
+export function RosterPeople({ roster, marks = false, onRemove, canRemove = removable, confirmRemove, onCurrent, role = 'participant', code }: {
+  roster: Roster; marks?: boolean; onRemove?: (id: string) => void; canRemove?: (p: RosterPerson) => boolean; confirmRemove?: string;
   onCurrent?: (id: string, current: boolean) => void; role?: 'facilitator' | 'participant'; code?: ActivityTypeCode;
 }) {
   const { PersonName } = useActivityUi();
   const others = othersLines(roster);
+  const [asking, setAsking] = useState<string | null>(null);
+  const tap = (id: string) => (confirmRemove ? setAsking(id) : onRemove?.(id));
   if (roster.people.length === 0 && others.length === 0) return <div style={MUTED}>No one recorded.</div>;
   return (
     <div style={{ fontSize: 14, color: '#2d3748', lineHeight: 1.6 }}>
@@ -37,7 +40,8 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
         const tick = onCurrent && p.canMarkCurrent === true && p.individualId;
         const current = p.current !== false;
         return (
-          <div key={p.individualId ?? `srp-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove || tick ? 44 : undefined }}>
+          <Fragment key={p.individualId ?? `srp-${i}`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: onRemove || tick ? 44 : undefined }}>
             <span style={{ display: 'flex', flexDirection: 'column' }}>
               <span><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />{mark}</span>
               {tick && !current && role === 'facilitator' && code === 'sc' && <span style={MUTED}>{NO_CREDIT}</span>}
@@ -50,10 +54,14 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
                 </label>
               )}
               {onRemove && canRemove(p) && (
-                <RemoveButton label={label} onClick={() => onRemove(p.individualId!)} />
+                <RemoveButton label={label} onClick={() => tap(p.individualId!)} />
               )}
             </span>
           </div>
+          {confirmRemove && onRemove && asking !== null && asking === p.individualId && (
+            <RemoveConfirm text={confirmRemove} onRemove={() => { setAsking(null); onRemove(p.individualId!); }} onCancel={() => setAsking(null)} />
+          )}
+          </Fragment>
         );
       })}
       {others.map(line => <div key={line} style={MUTED}>{line}</div>)}

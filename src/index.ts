@@ -8,7 +8,7 @@ export { parseActivityChange } from './changeBody';
 export type { ActivityChangeBody, EndedItem } from './changeBody';
 // Editing a finished activity, an activity's dates and a completed item (#68).
 export * from './finishedEdits';
-export { ActivityDatesFlow, datesChange, type DatedActivity } from './FinishedFlows';
+export { ActivityDatesFlow, datesChange, EndedAddFlow, endedAddChange, endedItemChoices, type DatedActivity, type EndedAddActivity } from './FinishedFlows';
 export { ActivityUiProvider, useActivityUi } from './context';
 export type { AfterCreateProps, ArchivedBannerProps, CompletionGuideProps, ArchivedBannerSlot, CautionProps, CommentProps, RecordLocationProps, ActivityClient, ActivityUi, AddNewProps, SrpCheckAnswer, PersonLineProps, PersonNameProps, ScreenProps } from './context';
 export { default as FlowScreen, leaveGuard } from './FlowScreen';
@@ -28,7 +28,7 @@ export { default as PersonSearch, ActivityPersonSearch } from './PersonSearch';
 export { RosterPeople, removable } from './RosterPeople';
 // Changes waiting for SRP, drawn on the activity, and the "−" that cancels a waiting add (#58).
 export * from './waitingChanges';
-export { RemoveButton } from './RemoveButton';
+export { ENDED_REMOVE_CONFIRM, RemoveButton, RemoveConfirm } from './RemoveButton';
 // A confirmed delete at the bottom of a page (#60).
 export { DeleteZone, deleteConfirmed, deleteCountLine, deleteZoneCount, type ActivityDeleteImpact, type DeleteCount } from './DeleteZone';
 export { AddPersonScreen } from './AddPersonScreen';
