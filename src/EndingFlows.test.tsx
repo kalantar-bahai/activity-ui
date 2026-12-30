@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityUiProvider, type ActivityUi } from './context';
-import { CompleteFlow, CorrectFlow, SuspendFlow } from './EndingFlows';
+import { CompleteFlow, CorrectFlow, itemCorrections, SuspendFlow } from './EndingFlows';
 import { allowedActions, type EndingActivity } from './ending';
 import { testUi } from './testUi';
 import type { RosterPerson } from './types';
@@ -115,5 +115,53 @@ describe('names through PersonName', () => {
     const html = render(<CorrectFlow {...props} activity={marked} itemIndex={0} />);
     expect(html).toContain('data-name="Cara Example" data-srp="false" data-archived="false" data-match="false"');
     expect(html).toContain('data-name="Eli Example" data-srp="true" data-archived="true" data-match="true"');
+  });
+});
+
+// #68 part 4: a completed item's dates (class or group) and facilitators, on the same Correct screen, each only when
+// cluster-notebook gives its kind.
+describe('CorrectFlow with item dates and facilitators', () => {
+  const ended = activity('cc', {
+    completed: true, currentStudyItem: null,
+    completedStudyItems: [{ name: 'Grade 1', startDate: '2025-09-07', endDate: '2026-05-30', facilitators: roster([person('Ada'), person('Bo', { inSrp: false })]),
+      participants: roster([person('Cara', { completed: true })]) }],
+  });
+  test('dates, then teachers with − and + Add, then who completed it', () => {
+    const html = render(<CorrectFlow {...props} activity={ended} itemIndex={0} edits={{ correct: true, itemDates: true, itemFacilitator: true }} />);
+    expect(html).toMatch(/Start<input type="date"[^>]*value="2025-09-07"[\s\S]*End<input type="date"[^>]*value="2026-05-30"[\s\S]*Teachers[\s\S]*Everyone recorded in Grade 1/);
+    expect(html).toContain('aria-label="Remove Ada Example (no longer teaching)"');
+    expect(html).not.toContain('Remove Bo Example');
+    expect(html).toContain('>+ Add a teacher</button>');
+  });
+  test('only what cluster-notebook gives', () => {
+    const dates = render(<CorrectFlow {...props} activity={ended} itemIndex={0} edits={{ itemDates: true }} />);
+    expect(dates).toContain('Start<input');
+    expect(dates).not.toContain('Teachers');
+    expect(dates).not.toContain('Everyone recorded');
+    const old = render(<CorrectFlow {...props} activity={ended} itemIndex={0} />);
+    expect(old).not.toContain('Start<input');
+    expect(old).toContain('Everyone recorded');
+  });
+  test("a circle's book has no dates of its own", () => {
+    const html = render(<CorrectFlow {...props} activity={{ ...ended, activityType: 'sc' }} itemIndex={0} edits={{ itemDates: true, itemFacilitator: true }} />);
+    expect(html).not.toContain('Start<input');
+    expect(html).toContain('Tutors');
+  });
+});
+
+describe('itemCorrections', () => {
+  const item = { name: 'Grade 1', startDate: '2025-09-07', endDate: '2026-05-30' };
+  test('facilitators off, then on, then marks, then the dates last (cn: dates need everyone marked)', () => {
+    expect(itemCorrections('a1', item, {
+      marks: [{ id: 'c', completed: false }], removed: ['ada'], added: ['zed'], start: '2025-09-01', end: '2026-05-30',
+    })).toEqual([
+      { action: 'itemFacilitatorRemove', activityId: 'a1', studyItem: 'Grade 1', itemStart: '2025-09-07', individualId: 'ada' },
+      { action: 'itemFacilitatorAdd', activityId: 'a1', studyItem: 'Grade 1', itemStart: '2025-09-07', individualId: 'zed', coFacilitator: false },
+      { action: 'correct', activityId: 'a1', studyItem: 'Grade 1', itemStartDate: '2025-09-07', individualId: 'c', completed: false },
+      { action: 'itemDates', activityId: 'a1', studyItem: 'Grade 1', itemStart: '2025-09-07', startDate: '2025-09-01', endDate: '2026-05-30' },
+    ]);
+  });
+  test('unchanged dates send nothing', () => {
+    expect(itemCorrections('a1', item, { marks: [], removed: [], added: [], start: '2025-09-07', end: '2026-05-30' })).toEqual([]);
   });
 });
