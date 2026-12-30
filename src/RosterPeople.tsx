@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, type CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { useActivityUi } from './context';
 import { othersLines, personName, removeLabel } from './roster';
 import { BinButton, RemoveButton, RemoveConfirm } from './RemoveButton';
@@ -39,6 +39,10 @@ export function CurrentTick({ name, current, onChange, noCredit = false }: {
 // cluster-notebook's changeKinds (rosterControls); a control the caller may not use is hidden. Someone unticked stays
 // listed, greyed. confirm(p): the line asked before onDelete, undefined to delete at once (a waiting add, cancelled).
 export type RosterCheck = { label: 'Current' | 'Completed'; checked: (p: RosterPerson) => boolean; can: (p: RosterPerson) => boolean; onChange: (id: string, on: boolean) => void };
+// #79: what an app adds to those rows. name wraps the drawn name (a link to the person, a line under it); aside is drawn
+// left of the checkbox (a progress count). With either, the name side may shrink and wrap and the controls never do, so
+// a wrapped name never runs under the checkbox or bin. With neither, the rows are as before.
+export type RosterRow = { name?: (p: RosterPerson, name: ReactNode) => ReactNode; aside?: (p: RosterPerson) => ReactNode };
 export type RosterBin = { can: (p: RosterPerson) => boolean; confirm: (p: RosterPerson) => string | undefined; onDelete: (id: string) => void };
 
 const BOX: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, fontSize: 13, color: '#4a5568' };
@@ -50,13 +54,14 @@ const BOX: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, minH
 // `onCurrent`, a "Current" tick where canMarkCurrent (#68). With `check` and `bin` (#77), the new rows instead; marks,
 // onRemove, canRemove, confirmRemove, onCurrent and CurrentTick are kept only until nucleus-assistant and tutor-tracker
 // have moved to them, then removed.
-export function RosterPeople({ roster, marks = false, onRemove, canRemove = removable, confirmRemove, onCurrent, role = 'participant', code, check, bin }: {
-  roster: Roster; marks?: boolean; check?: RosterCheck; bin?: RosterBin; onRemove?: (id: string) => void; canRemove?: (p: RosterPerson) => boolean; confirmRemove?: string | ((p: RosterPerson) => string | undefined);
+export function RosterPeople({ roster, marks = false, onRemove, canRemove = removable, confirmRemove, onCurrent, role = 'participant', code, check, bin, row }: {
+  roster: Roster; marks?: boolean; check?: RosterCheck; bin?: RosterBin; row?: RosterRow; onRemove?: (id: string) => void; canRemove?: (p: RosterPerson) => boolean; confirmRemove?: string | ((p: RosterPerson) => string | undefined);
   onCurrent?: (id: string, current: boolean) => void; role?: 'facilitator' | 'participant'; code?: ActivityTypeCode;
 }) {
   const { PersonName } = useActivityUi();
   const others = othersLines(roster);
   const [asking, setAsking] = useState<string | null>(null);
+  const slots = Boolean(row?.name || row?.aside);
   const tap = (id: string, ask: string | undefined) => (ask ? setAsking(id) : onRemove?.(id));
   if (roster.people.length === 0 && others.length === 0) return <div style={MUTED}>No one recorded.</div>;
   return (
@@ -74,11 +79,15 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
           const box = check && id && check.can(p);
           const binned = bin && id && bin.can(p);
           const binAsk = binned ? bin.confirm(p) : undefined;
+          const drawnName = <PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />;
           return (
             <Fragment key={id ?? `srp-${i}`}>
             <div data-unticked={on ? undefined : 'true'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: box || binned ? 44 : undefined }}>
-              <span style={{ opacity: on ? 1 : 0.55 }}><PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} /></span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ opacity: on ? 1 : 0.55, ...(slots ? { minWidth: 0, overflowWrap: 'anywhere' } : {}) }}>
+                {row?.name ? row.name(p, drawnName) : drawnName}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, ...(slots ? { flexShrink: 0 } : {}) }}>
+                {row?.aside?.(p)}
                 {box && (
                   <label style={BOX}>
                     <input type="checkbox" aria-label={`${name} ${check.label.toLowerCase()}`} checked={on} onChange={e => check.onChange(id, e.target.checked)} style={{ width: 20, height: 20 }} />{check.label}

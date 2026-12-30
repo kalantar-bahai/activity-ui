@@ -147,3 +147,25 @@ describe('RosterPeople rows: a checkbox and a bin (#77)', () => {
     expect(html).toContain('data-unticked="true"');
   });
 });
+
+describe('RosterPeople rows: the app wraps the name and adds an aside (#79)', () => {
+  const check: RosterCheck = { label: 'Current', checked: p => p.current !== false, can: () => true, onChange: () => {} };
+  const rows = roster([person('Ada'), person('Ben', { current: false })]);
+  test('name wraps the drawn name (a link, a line under it); still greyed when unticked', () => {
+    const html = render(<RosterPeople roster={rows} check={check} row={{ name: (p, name) => <a href={`/people/${p.individualId}`}>{name}<div>Line {p.firstName}</div></a> }} />);
+    expect(html).toMatch(/<a href="\/people\/ada"><span data-name="Ada Example"[\s\S]*?<div>Line Ada<\/div><\/a>/);
+    expect(html).toMatch(/<span style="opacity:0.55[^"]*"><a href="\/people\/ben">/);
+  });
+  test('aside comes before the checkbox', () => {
+    const html = render(<RosterPeople roster={rows} check={check} row={{ aside: p => <span>3 of 8 {p.firstName}</span> }} />);
+    expect(html).toMatch(/<span>3 of 8 Ada<\/span><label/);
+  });
+  test('the name side can shrink and the controls never do, so a wrapped name stays off them', () => {
+    const html = render(<RosterPeople roster={rows} check={check} row={{ name: (_p, name) => name }} />);
+    expect(html).toMatch(/<span style="opacity:1;min-width:0;overflow-wrap:anywhere"><span data-name="Ada Example"/);
+    expect(html).toMatch(/<span style="display:flex;align-items:center;gap:4px;flex-shrink:0">/);
+  });
+  test('with neither, as before', () => {
+    expect(render(<RosterPeople roster={rows} check={check} row={{}} />)).toBe(render(<RosterPeople roster={rows} check={check} />));
+  });
+});
