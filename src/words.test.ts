@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, facilitatorWords, participantWords } from './words';
+import { ACTIVITY_TYPES, activityDeleteLabel, activityDeleteNotice, activityTypeFromParam, facilitatorWords, participantWords, binConfirmText, binLabel } from './words';
 
 describe('activity types', () => {
   test("the three educational kinds, by cluster-notebook's code", () => {
@@ -43,5 +43,14 @@ describe('activity delete words', () => {
     for (const code of ['sc', 'cc', 'jyg'] as const) {
       expect(activityDeleteNotice(code)).toBe("Only for a duplicate, or one created by mistake. If it's ending early, suspend it instead.");
     }
+  });
+});
+
+describe('binConfirmText and binLabel (#77)', () => {
+  test('names the person and the type, and says to untick instead', () => {
+    expect(binConfirmText('Ada Example', 'sc')).toBe('Delete Ada Example from this circle? Only if they were added by mistake. To show they stopped coming, untick instead.');
+    expect(binConfirmText('Ada Example', 'jyg')).toContain('from this group?');
+    expect(binConfirmText('Ada Example', 'cc')).toContain('from this class?');
+    expect(binLabel('Ada Example')).toBe('Delete Ada Example');
   });
 });

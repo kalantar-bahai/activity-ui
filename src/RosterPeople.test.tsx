@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActivityUiProvider } from './context';
-import { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable } from './RosterPeople';
+import { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable, type RosterBin, type RosterCheck } from './RosterPeople';
 import { AddPersonScreen } from './AddPersonScreen';
 import { testUi } from './testUi';
 import type { Roster, RosterPerson } from './types';
@@ -105,4 +105,45 @@ describe('AddPersonScreen', () => {
 test("RosterPeople's − is RemoveButton", () => {
   const html = render(<RosterPeople roster={roster([person('Ada')])} onRemove={() => {}} />);
   expect(html).toMatch(/<button[^>]*style="[^"]*width:44px;height:44px[^>]*aria-label="Remove Ada Example \(no longer attending\)"[^>]*><span aria-hidden="true"[^>]*>−<\/span>/);
+});
+
+describe('RosterPeople rows: a checkbox and a bin (#77)', () => {
+  const check = (over: Partial<RosterCheck> = {}): RosterCheck => ({ label: 'Current', checked: p => p.current !== false, can: () => true, onChange: () => {}, ...over });
+  const bin = (over: Partial<RosterBin> = {}): RosterBin => ({ can: () => true, confirm: () => 'Sure?', onDelete: () => {}, ...over });
+  test('each row: a named 44px checkbox and a named bin', () => {
+    const html = render(<RosterPeople roster={roster([person('Ada')])} code="sc" check={check()} bin={bin()} />);
+    expect(html).toMatch(/<input type="checkbox" aria-label="Ada Example current"[^>]*checked=""/);
+    expect(html).toContain('>Current</label>');
+    expect(html).toContain('aria-label="Delete Ada Example"');
+    expect(html).toMatch(/min-height:44px/);
+    expect(html).not.toContain('−');
+  });
+  test('Completed on a finished activity; unticked stays listed, greyed', () => {
+    const html = render(<RosterPeople roster={roster([person('Ada', { completed: true }), person('Ben', { completed: false })])}
+      check={check({ label: 'Completed', checked: p => p.completed === true })} />);
+    expect(html).toMatch(/aria-label="Ada Example completed"[^>]*checked=""/);
+    expect(html).not.toMatch(/aria-label="Ben Example completed"[^>]*checked=""/);
+    expect(html).toMatch(/data-unticked="true"[^>]*>[\s\S]*Ben Example/);
+    expect(html).not.toMatch(/data-unticked="true"[^>]*>[\s\S]*Ada Example[\s\S]*Ben/);
+    // Only the name is greyed, so the box to tick them back doesn't look switched off.
+    expect(html).toMatch(/<span style="opacity:0.55"><span data-name="Ben Example"/);
+    expect(html).not.toMatch(/opacity:0.55[^"]*"[^>]*><label/);
+  });
+  test('only where allowed: no box or bin for someone cluster-notebook leaves out', () => {
+    const html = render(<RosterPeople roster={roster([person('Ada'), person('Ben')])}
+      check={check({ can: p => p.firstName === 'Ada' })} bin={bin({ can: p => p.firstName === 'Ada' })} />);
+    expect(html).toContain('Ada Example current');
+    expect(html).not.toContain('Ben Example current');
+    expect(html).not.toContain('Delete Ben Example');
+  });
+  test('someone SRP lists by name only gets neither', () => {
+    const html = render(<RosterPeople roster={roster([person('Ada', { individualId: null })])} check={check()} bin={bin()} />);
+    expect(html).not.toContain('checkbox');
+    expect(html).not.toContain('Delete Ada');
+  });
+  test('no box without the right, and an unticked person is still greyed', () => {
+    const html = render(<RosterPeople roster={roster([person('Ada', { current: false })])} check={check({ can: () => false })} />);
+    expect(html).not.toContain('checkbox');
+    expect(html).toContain('data-unticked="true"');
+  });
 });

@@ -248,3 +248,26 @@ describe('a waiting ENDED_ADD (#75)', () => {
     expect(rosterRemoveChange(a, 'z', 'PARTICIPANT')).toEqual({ action: 'cancel', changeId: 'c1' });
   });
 });
+
+// #77, confirmed with cluster-notebook 2026-12-30: an open activity's rows come from the current item's lists, which keep
+// whoever stopped coming with current false; a waiting remove draws them unticked there, a waiting add ticked.
+describe('add and remove on the current item (#77)', () => {
+  test('a remove keeps them on the current item, not current', () => {
+    const removed = applyChange(act, { action: 'remove', individualId: 'c', role: 'PARTICIPANT' });
+    expect(removed.currentStudyItem!.participants.people.find(p => p.individualId === 'c')).toEqual(expect.objectContaining({ current: false }));
+    expect(removed.currentStudyItem!.participants.total).toBe(4);
+    expect(names(removed.participants)).not.toContain('Cara Example');
+  });
+  test('an add ticks someone back, or puts a newcomer on the current item', () => {
+    const away = { ...act, currentStudyItem: item('Grade 2', roster([['c', 'Cara Example']])) };
+    away.currentStudyItem.participants.people[0].current = false;
+    const back = applyChange(away, { action: 'add', individualId: 'c', role: 'PARTICIPANT' }, 'Cara Example');
+    expect(back.currentStudyItem!.participants.people).toEqual([expect.objectContaining({ individualId: 'c', current: true })]);
+    const added = applyChange(act, { action: 'add', individualId: 'z', role: 'FACILITATOR' }, 'Zed Newcomer');
+    expect(names(added.currentStudyItem!.facilitators)).toEqual(['Ada Example', 'Zed Newcomer']);
+  });
+  test('no current item: only the roster changes', () => {
+    const none = { ...act, currentStudyItem: null };
+    expect(applyChange(none, { action: 'remove', individualId: 'c', role: 'PARTICIPANT' }).currentStudyItem).toBeNull();
+  });
+});

@@ -1,0 +1,111 @@
+import { describe, expect, test } from 'vitest';
+import { rosterRows, type RowsActivity } from './rosterRows';
+import type { Roster, RosterPerson } from './types';
+import type { DrawnStudyItem } from './waitingChanges';
+
+const p = (id: string, over: Partial<RosterPerson> = {}): RosterPerson => ({
+  individualId: id, firstName: id.toUpperCase(), familyName: 'Example', coFacilitator: null, completed: null, current: true, ...over,
+});
+const roster = (people: RosterPerson[]): Roster => ({ people, others: 0, outsideRegion: 0, total: people.length });
+const book = (over: Partial<DrawnStudyItem> = {}): DrawnStudyItem => ({
+  name: 'Book 1', shortName: null, title: null, startDate: '2026-09-12', endDate: null, completed: false, completedCount: 0,
+  facilitators: roster([p('t')]), participants: roster([p('a'), p('b', { current: false })]), ...over,
+});
+const ALL = ['ADD_PERSON', 'REMOVE_PERSON', 'COMPLETE', 'SUSPEND', 'CORRECT', 'ENDED_ADD', 'ENDED_REMOVE', 'ENDED_CURRENT'];
+const open = (over: Partial<RowsActivity> = {}): RowsActivity => ({
+  id: 'act', activityType: 'sc', completed: false, endDate: null,
+  facilitators: roster([p('t')]), participants: roster([p('a')]),
+  currentStudyItem: book(), completedStudyItems: [], pendingChanges: [], changeKinds: ALL, ...over,
+});
+const finishedBook = book({ endDate: '2026-11-12', completed: true, completedCount: 1, participants: roster([p('a', { completed: true }), p('b', { completed: false })]) });
+const finished = (over: Partial<RowsActivity> = {}): RowsActivity => open({
+  completed: true, endDate: '2026-11-12', currentStudyItem: null, completedStudyItems: [finishedBook],
+  facilitators: roster([p('t', { canMarkCurrent: true, current: true, inSrp: true })]), participants: roster([p('a'), p('b')]), ...over,
+});
+
+describe('rosterRows: open study circle (#77)', () => {
+  test("the current book's lists, so who stopped stays, unticked; Current ticks by current", () => {
+    const rows = rosterRows(open(), 'PARTICIPANT')!;
+    expect(rows.roster.people.map(x => x.individualId)).toEqual(['a', 'b']);
+    expect(rows.check!.label).toBe('Current');
+    expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
+  });
+  test('untick = remove (or cancel a waiting add); tick back = add', () => {
+    const rows = rosterRows(open(), 'PARTICIPANT')!;
+    expect(rows.check!.change('a', false)).toEqual({ action: 'remove', activityId: 'act', individualId: 'a', role: 'PARTICIPANT' });
+    expect(rows.check!.change('b', true)).toEqual({ action: 'add', activityId: 'act', individualId: 'b', role: 'PARTICIPANT' });
+    const waiting = open({ pendingChanges: [{ id: 'c1', kind: 'ADD_PERSON', status: 'PENDING', requestedAt: '', people: [{ individualId: 'a', name: null, role: 'PARTICIPANT', completed: null, continues: null }], endDate: null, item: null, next: null }] });
+    expect(rosterRows(waiting, 'PARTICIPANT')!.check!.change('a', false)).toEqual({ action: 'cancel', changeId: 'c1' });
+  });
+  test('each way only with its kind; never for someone without a record', () => {
+    const noRemove = rosterRows(open({ changeKinds: ['ADD_PERSON'] }), 'PARTICIPANT')!;
+    expect(noRemove.check!.can(p('a'))).toBe(false);
+    expect(noRemove.check!.can(p('b', { current: false }))).toBe(true);
+    const noAdd = rosterRows(open({ changeKinds: ['REMOVE_PERSON'] }), 'PARTICIPANT')!;
+    expect(noAdd.check!.can(p('b', { current: false }))).toBe(false);
+    expect(noAdd.check!.can(p('a', { individualId: null }))).toBe(false);
+  });
+  test('nothing while a completion waits; no kinds, no box', () => {
+    const ending = open({ pendingChanges: [{ id: 'c2', kind: 'COMPLETE', status: 'PENDING', requestedAt: '', people: [], endDate: '2026-11-12', item: null, next: null }] });
+    expect(rosterRows(ending, 'PARTICIPANT')!.check).toBeNull();
+    expect(rosterRows(open({ changeKinds: [] }), 'FACILITATOR')!.check).toBeNull();
+  });
+  test('the open bin waits on the owner (Q69): none yet', () => {
+    expect(rosterRows(open(), 'PARTICIPANT')!.bin).toBeNull();
+  });
+  test('no current book: the activity\'s own list', () => {
+    expect(rosterRows(open({ currentStudyItem: null }), 'PARTICIPANT')!.roster.people.map(x => x.individualId)).toEqual(['a']);
+  });
+});
+
+describe('rosterRows: finished study circle (#77)', () => {
+  test("participants: the book's own marks; Completed = CORRECT on the book", () => {
+    const rows = rosterRows(finished(), 'PARTICIPANT')!;
+    expect(rows.roster).toBe(finishedBook.participants);
+    expect(rows.check!.label).toBe('Completed');
+    expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
+    expect(rows.check!.can(p('b'))).toBe(true);
+    expect(rows.check!.change('b', true)).toEqual({ action: 'correct', activityId: 'act', studyItem: 'Book 1', itemStartDate: '2026-09-12', individualId: 'b', completed: true });
+    expect(rosterRows(finished({ changeKinds: ['ENDED_REMOVE'] }), 'PARTICIPANT')!.check).toBeNull();
+  });
+  test("tutors: Completed is their Current (ENDED_CURRENT), only where canMarkCurrent", () => {
+    const rows = rosterRows(finished(), 'FACILITATOR')!;
+    expect(rows.check!.label).toBe('Completed');
+    const t = rows.roster.people[0];
+    expect(rows.check!.checked(t)).toBe(true);
+    expect(rows.check!.checked({ ...t, current: false })).toBe(false);
+    expect(rows.check!.can(t)).toBe(true);
+    expect(rows.check!.can({ ...t, canMarkCurrent: false })).toBe(false);
+    expect(rows.check!.change('t', false)).toEqual({ action: 'endedCurrent', activityId: 'act', individualId: 't', role: 'FACILITATOR', current: false });
+  });
+  test('bin = ENDED_REMOVE, after the one line; a waiting add is cancelled at once', () => {
+    const rows = rosterRows(finished(), 'PARTICIPANT')!;
+    expect(rows.bin!.can(p('a'))).toBe(true);
+    expect(rows.bin!.can(p('a', { inSrp: false }))).toBe(false);
+    expect(rows.bin!.confirm(p('a'))).toBe('Delete A Example from this circle? Only if they were added by mistake. To show they stopped coming, untick instead.');
+    expect(rows.bin!.change('a')).toEqual({ action: 'endedRemove', activityId: 'act', individualId: 'a', role: 'PARTICIPANT' });
+    const waiting = finished({ pendingChanges: [{ id: 'c3', kind: 'ENDED_ADD', status: 'PENDING', requestedAt: '', people: [{ individualId: 'n', name: 'N Example', role: 'PARTICIPANT', completed: null, continues: null }], endDate: null, item: null, next: null }] });
+    const w = rosterRows(waiting, 'PARTICIPANT')!;
+    expect(w.bin!.can(p('n', { inSrp: false }))).toBe(true);
+    expect(w.bin!.confirm(p('n'))).toBeUndefined();
+    expect(w.bin!.change('n')).toEqual({ action: 'cancel', changeId: 'c3' });
+    expect(rosterRows(finished({ changeKinds: ['CORRECT'] }), 'PARTICIPANT')!.bin).toBeNull();
+  });
+});
+
+describe('rosterRows: other types wait (#77)', () => {
+  test('a class or group: null, so the app keeps today\'s rows', () => {
+    expect(rosterRows(open({ activityType: 'cc' }), 'PARTICIPANT')).toBeNull();
+    expect(rosterRows(finished({ activityType: 'jyg' }), 'PARTICIPANT')).toBeNull();
+  });
+});
+
+describe('RowChange is a change the app may send (#77)', () => {
+  test('each, with where it is sent from, parses', async () => {
+    const { parseActivityChange } = await import('./changeBody');
+    const rows = rosterRows(finished(), 'PARTICIPANT')!;
+    for (const c of [rows.check!.change('b', true), rows.bin!.change('a'), rosterRows(finished(), 'FACILITATOR')!.check!.change('t', false), rosterRows(open(), 'PARTICIPANT')!.check!.change('a', false)]) {
+      expect(parseActivityChange({ nucleus: 'Nucleus A', ...c })).toEqual({ ok: true, value: { nucleus: 'Nucleus A', ...c } });
+    }
+  });
+});

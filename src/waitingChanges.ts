@@ -73,6 +73,18 @@ const counted = (r: Roster) => r.people.filter(p => p.completed).length + r.othe
 const eachItem = (items: DrawnStudyItem[], pick: (at: number) => boolean, f: (i: DrawnStudyItem, at: number) => DrawnStudyItem) =>
   items.map((i, at) => (pick(at) ? f(i, at) : i));
 
+// #77, confirmed with cluster-notebook 2026-12-30: the current item's lists keep whoever stopped coming, with current
+// false (the activity's own lists hold current people only). An add ticks them back, or puts a newcomer on; a remove
+// unticks them.
+function onItem(item: DrawnStudyItem | null, key: 'facilitators' | 'participants', id: string, current: boolean, name: string, extra: Partial<RosterPerson>): DrawnStudyItem | null {
+  if (!item) return item;
+  const r = item[key];
+  const on = r.people.some(p => p.individualId === id);
+  if (!on && !current) return item;
+  const next = on ? { ...r, people: r.people.map(p => (p.individualId === id ? { ...p, current } : p)) } : withPerson(r, person(id, name, extra));
+  return { ...item, [key]: next };
+}
+
 // extra: what the drawn entry carries besides its name (a waiting add's canRemove, #635).
 export function applyChange<A extends DrawnActivity>(a: A, c: DrawnChange, name = '', extra: Partial<RosterPerson> = {}): A {
   return { ...a, ...drawn(a, c, name, extra) };
@@ -83,11 +95,11 @@ function drawn(a: DrawnActivity, c: DrawnChange, name: string, extra: Partial<Ro
   switch (c.action) {
     case 'add': {
       const key = rosterKey(c.role);
-      return { ...a, [key]: withPerson(a[key], person(c.individualId, name, extra)) };
+      return { ...a, [key]: withPerson(a[key], person(c.individualId, name, extra)), currentStudyItem: onItem(a.currentStudyItem, key, c.individualId, true, name, extra) };
     }
     case 'remove': {
       const key = rosterKey(c.role);
-      return { ...a, [key]: without(a[key], p => p.individualId !== c.individualId) };
+      return { ...a, [key]: without(a[key], p => p.individualId !== c.individualId), currentStudyItem: onItem(a.currentStudyItem, key, c.individualId, false, name, extra) };
     }
     case 'suspend': {
       const done = a.currentStudyItem ? [completedItem(a.currentStudyItem, c.endDate, new Map(a.currentStudyItem.participants.people.flatMap(p => (p.individualId ? [[p.individualId, false]] : []))))] : [];
