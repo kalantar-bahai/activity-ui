@@ -38,7 +38,12 @@ export function CurrentTick({ name, current, onChange, noCredit = false }: {
 // and bin (delete someone added by mistake). Which rows get them, and what each sends, is the app's, from
 // cluster-notebook's changeKinds (rosterControls); a control the caller may not use is hidden. Someone unticked stays
 // listed, greyed. confirm(p): the line asked before onDelete, undefined to delete at once (a waiting add, cancelled).
-export type RosterCheck = { label: 'Current' | 'Completed'; checked: (p: RosterPerson) => boolean; can: (p: RosterPerson) => boolean; onChange: (id: string, on: boolean) => void };
+// show (#81): draw the box, disabled, where it can't be changed, so the state is still seen; without it, a box shows
+// only where can.
+export type RosterCheck = {
+  label: 'Current' | 'Completed'; checked: (p: RosterPerson) => boolean; can: (p: RosterPerson) => boolean; show?: (p: RosterPerson) => boolean;
+  onChange: (id: string, on: boolean) => void;
+};
 // #79: what an app adds to those rows. name wraps the drawn name (a link to the person, a line under it); aside is drawn
 // left of the checkbox (a progress count). With either, the name side may shrink and wrap and the controls never do, so
 // a wrapped name never runs under the checkbox or bin. With neither, the rows are as before.
@@ -76,7 +81,8 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
         if (check || bin) {
           const id = p.individualId;
           const on = check ? check.checked(p) : true;
-          const box = check && id && check.can(p);
+          const changeable = Boolean(check && id && check.can(p));
+          const box = check && (changeable || check.show?.(p));
           const binned = bin && id && bin.can(p);
           const binAsk = binned ? bin.confirm(p) : undefined;
           const drawnName = <PersonName name={name} inSrp={p.inSrp ?? true} archived={Boolean(p.archivedAt)} possibleMatch={Boolean(p.possibleMatch)} />;
@@ -90,7 +96,8 @@ export function RosterPeople({ roster, marks = false, onRemove, canRemove = remo
                 {row?.aside?.(p)}
                 {box && (
                   <label style={BOX}>
-                    <input type="checkbox" aria-label={`${name} ${check.label.toLowerCase()}`} checked={on} onChange={e => check.onChange(id, e.target.checked)} style={{ width: 20, height: 20 }} />{check.label}
+                    <input type="checkbox" aria-label={`${name} ${check.label.toLowerCase()}`} checked={on} disabled={!changeable}
+                      onChange={e => { if (changeable && id) check.onChange(id, e.target.checked); }} style={{ width: 20, height: 20 }} />{check.label}
                   </label>
                 )}
                 {binned && <BinButton label={binLabel(name)} onClick={() => (binAsk ? setAsking(id) : bin.onDelete(id))} />}

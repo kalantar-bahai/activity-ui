@@ -169,3 +169,17 @@ describe('RosterPeople rows: the app wraps the name and adds an aside (#79)', ()
     expect(render(<RosterPeople roster={rows} check={check} row={{}} />)).toBe(render(<RosterPeople roster={rows} check={check} />));
   });
 });
+
+describe('RosterPeople rows: a read-only box (#81)', () => {
+  test('shown but not changeable: a disabled box with the state, named the same', () => {
+    const check: RosterCheck = { label: 'Completed', checked: p => p.completed === true, can: () => false, show: () => true, onChange: () => {} };
+    const html = render(<RosterPeople roster={roster([person('Ada', { completed: true }), person('Ben', { completed: false, individualId: null })])} check={check} />);
+    expect(html).toMatch(/aria-label="Ada Example completed"[^>]*disabled=""[^>]*checked=""/);
+    expect(html).toMatch(/aria-label="Ben Example completed"[^>]*disabled=""/);
+    expect(html).not.toMatch(/aria-label="Ben Example completed"[^>]*checked=""/);
+  });
+  test('without show: hidden where it can\'t be changed, as before', () => {
+    const check: RosterCheck = { label: 'Completed', checked: () => true, can: () => false, onChange: () => {} };
+    expect(render(<RosterPeople roster={roster([person('Ada')])} check={check} />)).not.toContain('type="checkbox"');
+  });
+});

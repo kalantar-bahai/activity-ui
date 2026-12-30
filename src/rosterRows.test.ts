@@ -66,7 +66,8 @@ describe('rosterRows: finished study circle (#77)', () => {
     expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
     expect(rows.check!.can(p('b'))).toBe(true);
     expect(rows.check!.change('b', true)).toEqual({ action: 'correct', activityId: 'act', studyItem: 'Book 1', itemStartDate: '2026-09-12', individualId: 'b', completed: true });
-    expect(rosterRows(finished({ changeKinds: ['ENDED_REMOVE'] }), 'PARTICIPANT')!.check).toBeNull();
+    // Without CORRECT the box is read only (#81).
+    expect(rosterRows(finished({ changeKinds: ['ENDED_REMOVE'] }), 'PARTICIPANT')!.check!.can(p('b'))).toBe(false);
   });
   test("tutors: Completed is their Current (ENDED_CURRENT), only where canMarkCurrent", () => {
     const rows = rosterRows(finished(), 'FACILITATOR')!;
@@ -107,5 +108,74 @@ describe('RowChange is a change the app may send (#77)', () => {
     for (const c of [rows.check!.change('b', true), rows.bin!.change('a'), rosterRows(finished(), 'FACILITATOR')!.check!.change('t', false), rosterRows(open(), 'PARTICIPANT')!.check!.change('a', false)]) {
       expect(parseActivityChange({ nucleus: 'Nucleus A', ...c })).toEqual({ ok: true, value: { nucleus: 'Nucleus A', ...c } });
     }
+  });
+});
+
+const change = (kind: string, status: string, individualId: string, role: 'PARTICIPANT' | 'FACILITATOR' = 'PARTICIPANT') => ({
+  id: `c-${kind}-${individualId}`, kind, status, requestedAt: '', endDate: null, item: null, next: null,
+  people: [{ individualId, name: `${individualId.toUpperCase()} Example`, role, completed: null, continues: null }],
+});
+
+describe('rosterRows: a box waits while a change for that person waits (#81)', () => {
+  test('open: a SENDING add, or a waiting remove, has no box; a PENDING add keeps it (unticking cancels)', () => {
+    const sending = rosterRows(open({ pendingChanges: [change('ADD_PERSON', 'SENDING', 'a')] }), 'PARTICIPANT')!;
+    expect(sending.check!.show!(p('a'))).toBe(false);
+    expect(sending.check!.can(p('a'))).toBe(false);
+    const removing = rosterRows(open({ pendingChanges: [change('REMOVE_PERSON', 'PENDING', 'b')] }), 'PARTICIPANT')!;
+    expect(removing.check!.can(p('b', { current: false }))).toBe(false);
+    const pending = rosterRows(open({ pendingChanges: [change('ADD_PERSON', 'PENDING', 'a')] }), 'PARTICIPANT')!;
+    expect(pending.check!.can(p('a'))).toBe(true);
+    expect(pending.check!.can(p('b', { current: false }))).toBe(true);
+  });
+  test('a refused or done change, or someone else\'s, does not hold the box', () => {
+    const rows = rosterRows(open({ pendingChanges: [change('REMOVE_PERSON', 'FAILED', 'a'), change('REMOVE_PERSON', 'PENDING', 'z')] }), 'PARTICIPANT')!;
+    expect(rows.check!.can(p('a'))).toBe(true);
+  });
+  test('finished: a waiting ENDED_ADD has no Completed box yet (PENDING or SENDING), but keeps its bin while PENDING', () => {
+    for (const status of ['PENDING', 'SENDING']) {
+      const rows = rosterRows(finished({ pendingChanges: [change('ENDED_ADD', status, 'n')] }), 'PARTICIPANT')!;
+      expect(rows.check!.show!(p('n'))).toBe(false);
+      expect(rows.check!.can(p('n'))).toBe(false);
+    }
+    expect(rosterRows(finished({ pendingChanges: [change('ENDED_ADD', 'PENDING', 'n')] }), 'PARTICIPANT')!.bin!.can(p('n'))).toBe(true);
+  });
+  test('finished: a waiting correction or Current mark holds that box, still shown', () => {
+    const rows = rosterRows(finished({ pendingChanges: [change('CORRECT', 'PENDING', 'a'), change('ENDED_CURRENT', 'SENDING', 't', 'FACILITATOR')] }), 'PARTICIPANT')!;
+    expect(rows.check!.can(p('a'))).toBe(false);
+    expect(rows.check!.show!(p('a'))).toBe(true);
+    const tutors = rosterRows(finished({ pendingChanges: [change('ENDED_CURRENT', 'SENDING', 't', 'FACILITATOR')] }), 'FACILITATOR')!;
+    expect(tutors.check!.can(p('t', { canMarkCurrent: true }))).toBe(false);
+  });
+});
+
+describe('rosterRows: unticking a PENDING add needs only ADD_PERSON (#81)', () => {
+  test('a caller with ADD_PERSON but not REMOVE_PERSON may untick (cancel) their waiting add, and no one else', () => {
+    const rows = rosterRows(open({ changeKinds: ['ADD_PERSON'], pendingChanges: [change('ADD_PERSON', 'PENDING', 'n')] }), 'PARTICIPANT')!;
+    expect(rows.check!.can(p('n'))).toBe(true);
+    expect(rows.check!.change('n', false)).toEqual({ action: 'cancel', changeId: 'c-ADD_PERSON-n' });
+    expect(rows.check!.can(p('a'))).toBe(false);
+  });
+});
+
+describe('rosterRows: a finished circle shows Completed read only where it can\'t be changed (#81)', () => {
+  test('without CORRECT: each participant still has the box, shown, not changeable, with their mark', () => {
+    const rows = rosterRows(finished({ changeKinds: ['ENDED_REMOVE'] }), 'PARTICIPANT')!;
+    expect(rows.check!.label).toBe('Completed');
+    expect(rows.roster.people.map(x => rows.check!.checked(x))).toEqual([true, false]);
+    expect(rows.check!.show!(p('a'))).toBe(true);
+    expect(rows.check!.can(p('a'))).toBe(false);
+  });
+  test('without ENDED_CURRENT, or without canMarkCurrent: the tutor\'s box, read only', () => {
+    const none = rosterRows(finished({ changeKinds: [] }), 'FACILITATOR')!;
+    expect(none.check!.show!(p('t'))).toBe(true);
+    expect(none.check!.can(p('t', { canMarkCurrent: true }))).toBe(false);
+    const held = rosterRows(finished(), 'FACILITATOR')!;
+    expect(held.check!.show!(p('t', { canMarkCurrent: false }))).toBe(true);
+    expect(held.check!.can(p('t', { canMarkCurrent: false }))).toBe(false);
+  });
+  test('someone SRP lists by name only: shown too, read only', () => {
+    const rows = rosterRows(finished(), 'PARTICIPANT')!;
+    expect(rows.check!.show!(p('a', { individualId: null }))).toBe(true);
+    expect(rows.check!.can(p('a', { individualId: null }))).toBe(false);
   });
 });
