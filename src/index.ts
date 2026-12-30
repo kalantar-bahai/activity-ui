@@ -26,7 +26,7 @@ export { findRows, flatOptions } from './findOptions';
 export type { FindGroup, FindOption } from './findOptions';
 export { default as PersonSearch, ActivityPersonSearch } from './PersonSearch';
 export { CurrentTick, NO_CREDIT_TEXT, RosterPeople, removable, type RosterBin, type RosterCheck, type RosterRow } from './RosterPeople';
-export { rosterRows, type RosterRows, type RowChange, type RowsActivity, type RowsBin, type RowsCheck } from './rosterRows';
+export { changeWaits, rosterRows, type RosterRows, type RowChange, type RowsActivity, type RowsBin, type RowsCheck } from './rosterRows';
 export { activityTopLine } from './topLine';
 // Changes waiting for SRP, drawn on the activity, and the "−" that cancels a waiting add (#58).
 export * from './waitingChanges';

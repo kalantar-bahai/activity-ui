@@ -5,6 +5,8 @@
 //   whoever stopped coming with current false (the activity's own lists hold current people only).
 // - Finished circle: a participant's Completed is their mark on the book (CORRECT); a tutor's is their Current
 //   (ENDED_CURRENT, where canMarkCurrent); the bin is ENDED_REMOVE, and cancels a waiting ENDED_ADD.
+// A box waits while a change for that person waits (changeWaits, #81); a finished circle's Completed shows read only
+// where it can't be changed.
 // Wired for study circles only for now: the open bin, and finished classes and groups, wait on the owner (tutor Q69),
 // so for those this gives null and the app keeps today's rows.
 import { allowedActions } from './ending';
@@ -28,6 +30,8 @@ export type RowsCheck = {
   label: 'Current' | 'Completed';
   checked: (p: RosterPerson) => boolean;
   can: (p: RosterPerson) => boolean;
+  // Drawn, disabled, where it can't be changed (#81); RosterPeople's show.
+  show?: (p: RosterPerson) => boolean;
   change: (individualId: string, on: boolean) => RowChange;
 };
 export type RowsBin = {
@@ -36,6 +40,19 @@ export type RowsBin = {
   change: (individualId: string) => RowChange;
 };
 export type RosterRows = { roster: Roster; check: RowsCheck | null; bin: RowsBin | null };
+
+// #81 (moved from nucleus-assistant's boxWaits, #651): a box waits while a change for that person waits for SRP, since
+// cluster-notebook would refuse a second one (a remove before an add is sent, NOT_ON_ITEM; a correction before SRP has a
+// just-added person). Only an open add still PENDING keeps its box: unticking cancels it.
+export function changeWaits(a: Pick<DrawnActivity, 'pendingChanges'>, individualId: string): boolean {
+  return a.pendingChanges.some(c => (c.status === 'PENDING' || c.status === 'SENDING')
+    && c.people.some(x => x.individualId === individualId)
+    && !(c.kind === 'ADD_PERSON' && c.status === 'PENDING'));
+}
+const waits = (a: RowsActivity, p: RosterPerson) => Boolean(p.individualId) && changeWaits(a, p.individualId!);
+// A finished circle's just-added person: no Completed box until SRP has them (the #78 review).
+const adding = (a: RowsActivity, p: RosterPerson) => Boolean(p.individualId) && a.pendingChanges.some(c => c.kind === 'ENDED_ADD'
+  && (c.status === 'PENDING' || c.status === 'SENDING') && c.people.some(x => x.individualId === p.individualId));
 
 const key = (role: ActivityRole) => (role === 'FACILITATOR' ? 'facilitators' : 'participants');
 
@@ -48,10 +65,14 @@ function openRows(a: RowsActivity, role: ActivityRole): RosterRows {
   const roster = a.currentStudyItem ? a.currentStudyItem[key(role)] : a[key(role)];
   const allowed = allowedActions({ ...a, currentStudyItem: a.currentStudyItem });
   const current = (p: RosterPerson) => p.current !== false;
+  // A PENDING add is unticked by cancelling it, which needs only the right to add (#81; the old "−" allowed it).
+  const may = (p: RosterPerson) => Boolean(p.individualId) && !waits(a, p)
+    && (current(p) ? allowed.remove || (allowed.add && cancellableAdd(a, p.individualId!, role) !== null) : allowed.add);
   const check: RowsCheck | null = allowed.add || allowed.remove ? {
     label: 'Current',
     checked: current,
-    can: p => Boolean(p.individualId) && (current(p) ? allowed.remove : allowed.add),
+    can: may,
+    show: may,
     change: (individualId, on) => (on ? { action: 'add', activityId: a.id, individualId, role } : rosterRemoveChange(a, individualId, role)),
   } : null;
   return { roster, check, bin: null };
@@ -62,21 +83,28 @@ function finishedRows(a: RowsActivity, role: ActivityRole): RosterRows {
   const book = a.completedStudyItems[0] ?? null;
   const facilitator = role === 'FACILITATOR';
   const roster = facilitator || !book ? a[key(role)] : book.participants;
-  let check: RowsCheck | null = null;
-  if (facilitator && may('ENDED_CURRENT')) {
+  // #81: a finished circle always shows Completed; read only where its kind isn't offered or the person can't be
+  // changed, and not at all for someone whose add still waits.
+  const shown = (p: RosterPerson) => !adding(a, p);
+  let check: RowsCheck;
+  if (facilitator) {
+    const kind = may('ENDED_CURRENT');
     check = {
       label: 'Completed',
       checked: p => p.current !== false,
-      can: p => Boolean(p.individualId) && p.canMarkCurrent === true,
+      can: p => kind && Boolean(p.individualId) && p.canMarkCurrent === true && shown(p) && !waits(a, p),
+      show: shown,
       change: (individualId, on) => ({ action: 'endedCurrent', activityId: a.id, individualId, role, current: on }),
     };
-  } else if (!facilitator && may('CORRECT') && book?.name && book.startDate) {
-    const { name, startDate } = book;
+  } else {
+    const name = book?.name ?? null, startDate = book?.startDate ?? null;
+    const kind = may('CORRECT') && Boolean(name && startDate);
     check = {
       label: 'Completed',
       checked: p => p.completed === true,
-      can: p => Boolean(p.individualId),
-      change: (individualId, on) => ({ action: 'correct', activityId: a.id, studyItem: name, itemStartDate: startDate, individualId, completed: on }),
+      can: p => kind && Boolean(p.individualId) && shown(p) && !waits(a, p),
+      show: shown,
+      change: (individualId, on) => ({ action: 'correct', activityId: a.id, studyItem: name!, itemStartDate: startDate!, individualId, completed: on }),
     };
   }
   const waitingAdd = (p: RosterPerson) => Boolean(p.individualId) && cancellableAdd(a, p.individualId!, role) !== null;
