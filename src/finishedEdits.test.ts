@@ -48,7 +48,7 @@ describe('validateActivityDates', () => {
 describe('ACTIVITY_EDIT_REFUSALS', () => {
   // Coordinator 2026-12-30: the texts as approved.
   test('plain words for each refusal', () => {
-    expect(ACTIVITY_EDIT_REFUSALS.PERSON_NOT_IN_SRP).toBe('Add them to SRP first.');
+    expect(ACTIVITY_EDIT_REFUSALS.PERSON_NOT_IN_SRP).toBe('Push them to SRP first.');
     expect(ACTIVITY_EDIT_REFUSALS.CHANGE_PENDING).toBe("Another change is waiting for SRP. Try again once it's done.");
     expect(ACTIVITY_EDIT_REFUSALS.BAD_DATE).toBe("Dates can't be in the future, and the end can't be before the start.");
     for (const code of ['ALREADY_ON_ACTIVITY', 'NOT_ON_ACTIVITY', 'NOT_ON_ITEM', 'NO_SUCH_ITEM', 'NO_CHANGE', 'ACTIVITY_NOT_COMPLETED',

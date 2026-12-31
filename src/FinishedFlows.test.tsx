@@ -86,9 +86,9 @@ describe('EndedAddFlow', () => {
     const tutor = render(<EndedAddFlow {...props} activity={sc} role="FACILITATOR" picked={{ id: 'z', name: 'Zed Newcomer', inSrp: true }} />);
     expect(tutor).not.toContain('checkbox');
   });
-  test('someone SRP lacks: told to add them to SRP first, with no Add', () => {
+  test('someone SRP lacks: told to push them to SRP first, with no Add', () => {
     const html = render(<EndedAddFlow {...props} activity={cc} role="PARTICIPANT" picked={{ id: 'z', name: 'Zed Newcomer', inSrp: false }} />);
-    expect(html).toContain('Add them to SRP first.');
+    expect(html).toContain('Push them to SRP first.');
     expect(html).not.toMatch(/>Add<\/button>/);
   });
 });
