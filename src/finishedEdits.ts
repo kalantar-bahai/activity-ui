@@ -45,7 +45,7 @@ export function validateActivityDates({ start, end, today, ended }: { start: str
 // What the user is told for each refusal of these changes. Coordinator 2026-12-30: the texts as approved. Each app maps
 // cluster-notebook's code to these (nucleus-assistant: clusterNotebookError).
 export const ACTIVITY_EDIT_REFUSALS: Record<string, string> = {
-  PERSON_NOT_IN_SRP: 'Add them to SRP first.',
+  PERSON_NOT_IN_SRP: 'Push them to SRP first.', // "Push to SRP" (owner 2026-12-31; aui #89, na #674)
   ALREADY_ON_ACTIVITY: "They're already on it.",
   NOT_ON_ACTIVITY: "They're not on it any more. Reload to see.",
   NOT_ON_ITEM: "They're not on it any more. Reload to see.",
